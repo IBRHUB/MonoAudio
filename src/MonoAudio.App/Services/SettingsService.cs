@@ -1,0 +1,50 @@
+using System.Text.Json;
+using MonoAudio.App.Models;
+
+namespace MonoAudio.App.Services;
+
+public sealed class SettingsService
+{
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    private readonly string _path;
+    private readonly SemaphoreSlim _saveLock = new(1, 1);
+
+    public SettingsService()
+    {
+        string directory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mono Audio");
+        Directory.CreateDirectory(directory);
+        _path = Path.Combine(directory, "settings.json");
+    }
+
+    public async Task<AppSettings> LoadAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (!File.Exists(_path)) return new AppSettings();
+            await using var stream = File.OpenRead(_path);
+            var settings = await JsonSerializer.DeserializeAsync<AppSettings>(stream, JsonOptions, cancellationToken);
+            return settings is { SchemaVersion: 1 } ? settings : new AppSettings();
+        }
+        catch (JsonException) { return new AppSettings(); }
+        catch (IOException) { return new AppSettings(); }
+        catch (UnauthorizedAccessException) { return new AppSettings(); }
+    }
+
+    public async Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default)
+    {
+        await _saveLock.WaitAsync(cancellationToken);
+        try
+        {
+            string temporary = _path + ".tmp";
+            await using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write,
+                                                     FileShare.None, 4096, FileOptions.Asynchronous))
+            {
+                await JsonSerializer.SerializeAsync(stream, settings, JsonOptions, cancellationToken);
+                await stream.FlushAsync(cancellationToken);
+            }
+            File.Move(temporary, _path, true);
+        }
+        finally { _saveLock.Release(); }
+    }
+}

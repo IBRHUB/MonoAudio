@@ -1,0 +1,11 @@
+.vs/
+artifacts/
+bin/
+obj/
+*.user
+*.suo
+*.VC.db
+*.VC.opendb
+*.wav
+!tests/TestAssets/*.wav
+
