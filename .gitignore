@@ -2,6 +2,8 @@
 artifacts/
 bin/
 obj/
+installer/staging/
+installer/output/
 *.user
 *.suo
 *.VC.db

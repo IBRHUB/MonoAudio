@@ -41,7 +41,7 @@ public sealed partial class BalanceFlyoutWindow : Window
 
     public void ShowFlyout()
     {
-        DisplayArea area = DisplayArea.GetFromWindowId(_appWindow.Id, DisplayAreaFallback.Primary);
+        DisplayArea area = DisplayArea.Primary;
         var work = area.WorkArea;
         _appWindow.MoveAndResize(new Windows.Graphics.RectInt32(
             work.X + work.Width - Width - 12, work.Y + work.Height - Height - 12, Width, Height));
