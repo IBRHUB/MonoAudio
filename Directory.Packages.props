@@ -3,8 +3,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
-    <!-- 1.8.6 is the current stable servicing release; 2.x is not stable. -->
-    <PackageVersion Include="Microsoft.WindowsAppSDK" Version="1.8.260317003" />
+    <!-- Stay on the proven 1.8 line while taking its latest reliability servicing fixes. -->
+    <PackageVersion Include="Microsoft.WindowsAppSDK" Version="1.8.260508005" />
   </ItemGroup>
 </Project>
-

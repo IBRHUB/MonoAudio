@@ -32,6 +32,18 @@ try
     string profile = File.ReadAllText(config.BalanceConfigPath);
     Check(profile.Contains("Device: {c82e083c-0464-480d-a7a7-0ab6655a8a81}", StringComparison.Ordinal), "device scope");
     Check(profile.Contains("Preamp: -6.021 dB", StringComparison.Ordinal), "gain output");
+
+    config.Cleanup();
+    root = File.ReadAllText(config.RootConfigPath);
+    Check(!root.Contains(ManagedConfigFile.BeginMarker, StringComparison.Ordinal), "cleanup include block");
+    Check(root.Contains("Preamp: -1 dB", StringComparison.Ordinal), "cleanup preserves config");
+    Check(!File.Exists(config.BalanceConfigPath), "cleanup balance profile");
+
+    File.AppendAllText(config.RootConfigPath, ManagedConfigFile.BeginMarker + Environment.NewLine + "broken");
+    config.EnsureInclude();
+    root = File.ReadAllText(config.RootConfigPath);
+    Check(root.Split(ManagedConfigFile.BeginMarker).Length == 2, "repair partial include block");
+    Check(root.Contains(ManagedConfigFile.EndMarker, StringComparison.Ordinal), "repair include end marker");
 }
 finally { Directory.Delete(directory, true); }
 

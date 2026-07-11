@@ -14,6 +14,12 @@
     <ClCompile><WarningLevel>Level4</WarningLevel><TreatWarningAsError>true</TreatWarningAsError><ConformanceMode>true</ConformanceMode><LanguageStandard>stdcpp20</LanguageStandard><ExceptionHandling>Sync</ExceptionHandling><PreprocessorDefinitions>MONOAUDIO_NATIVE_EXPORTS;NOMINMAX;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions><AdditionalIncludeDirectories>$(ProjectDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
     <Link><AdditionalDependencies>Ole32.lib;Propsys.lib;Shell32.lib;User32.lib;%(AdditionalDependencies)</AdditionalDependencies></Link>
   </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile><RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary></ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile><RuntimeLibrary>MultiThreaded</RuntimeLibrary></ClCompile>
+  </ItemDefinitionGroup>
   <ItemGroup><ClInclude Include="include\AudioDeviceManager.hpp" /><ClInclude Include="include\DeviceNotificationClient.hpp" /><ClInclude Include="include\NativeExports.h" /></ItemGroup>
   <ItemGroup><ClCompile Include="src\AudioDeviceManager.cpp" /><ClCompile Include="src\DeviceNotificationClient.cpp" /><ClCompile Include="src\NativeExports.cpp" /><ClCompile Include="src\TrayIconService.cpp" /></ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

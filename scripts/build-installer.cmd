@@ -3,9 +3,7 @@ setlocal
 set "ROOT=%~dp0.."
 set "INSTALLER=%ROOT%\installer"
 set "STAGING=%INSTALLER%\staging"
-set "APP_OUT=%ROOT%\src\MonoAudio.App\bin\x64\Release\net10.0-windows10.0.19041.0\win-x64"
-set "RUNTIME_URL=https://aka.ms/windowsappsdk/1.8/1.8.260317003/windowsappruntimeinstall-x64.exe"
-set "RUNTIME_DST=%STAGING%\prerequisites\WindowsAppRuntimeInstall-x64.exe"
+set "APP_OUT=%ROOT%\src\MonoAudio.App\bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\publish"
 
 if not defined EQUALIZER_APO_INSTALLER (
   set "EQUALIZER_APO_INSTALLER=%STAGING%\prerequisites\EqualizerAPO-x64-1.4.2.exe"
@@ -14,6 +12,10 @@ if not defined EQUALIZER_APO_INSTALLER (
 )
 
 call "%ROOT%\scripts\build.cmd"
+if errorlevel 1 exit /b %ERRORLEVEL%
+
+echo Publishing a self-contained application...
+dotnet publish "%ROOT%\src\MonoAudio.App\MonoAudio.App.csproj" -c Release -r win-x64 --self-contained true -p:Platform=x64 --no-restore
 if errorlevel 1 exit /b %ERRORLEVEL%
 
 if not exist "%APP_OUT%\MonoAudio.App.exe" (
@@ -43,17 +45,6 @@ if errorlevel 8 exit /b %ERRORLEVEL%
 
 echo Staging Equalizer APO installer...
 copy /Y "%EQUALIZER_APO_INSTALLER%" "%STAGING%\prerequisites\EqualizerAPO-x64-1.4.2.exe" >nul
-
-if not exist "%RUNTIME_DST%" (
-  echo Downloading Windows App Runtime 1.8 installer...
-  curl.exe -fsSL "%RUNTIME_URL%" -o "%RUNTIME_DST%"
-  if errorlevel 1 (
-    echo ERROR: Failed to download Windows App Runtime from %RUNTIME_URL%
-    exit /b 1
-  )
-) else (
-  echo Using cached Windows App Runtime installer.
-)
 
 echo Building installer...
 pushd "%INSTALLER%"

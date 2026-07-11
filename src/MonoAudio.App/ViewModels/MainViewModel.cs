@@ -14,6 +14,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private readonly EqualizerApoService _equalizerApo;
     private readonly SettingsService _settingsService;
     private readonly CancellationTokenSource _lifetime = new();
+    private readonly SemaphoreSlim _refreshGate = new(1, 1);
+    private readonly SemaphoreSlim _audioStateGate = new(1, 1);
+    private CancellationTokenSource? _deviceRefreshCancellation;
     private AppSettings _settings = new();
     private AudioEndpoint? _selectedEndpoint;
     private string? _activeEndpointId;
@@ -22,8 +25,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private DateTime _ignoreSelectionUntilUtc;
     private int _balance;
     private int _applyVersion;
+    private int _activationVersion;
     private bool _canControl;
+    private bool _hasError;
     private string _engineStatus = "Checking Equalizer APO…";
+    private string _errorMessage = string.Empty;
     private string _statusMessage = "Loading outputs…";
 
     public MainViewModel(AudioEndpointService endpoints, EqualizerApoService equalizerApo,
@@ -47,6 +53,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         set
         {
             if (!SetField(ref _selectedEndpoint, value)) return;
+            Interlocked.Increment(ref _applyVersion);
             LoadBalance();
             RaiseEndpointProperties();
             if (_refreshing) return;
@@ -69,7 +76,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 OnPropertyChanged();
                 _ = SaveAsync();
             }
-            catch (UnauthorizedAccessException exception) { StatusMessage = exception.Message; }
+            catch (UnauthorizedAccessException exception) { SetError(exception.Message); }
         }
     }
 
@@ -92,6 +99,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ => $"Right {Balance}%"
     };
     public bool CanControl { get => _canControl; private set => SetField(ref _canControl, value); }
+    public bool HasError { get => _hasError; private set => SetField(ref _hasError, value); }
+    public string ErrorMessage { get => _errorMessage; private set => SetField(ref _errorMessage, value); }
     public string EndpointName => SelectedEndpoint?.FriendlyName ?? "No output selected";
     public string EndpointDetails => SelectedEndpoint is null ? "No active render output" :
         SelectedEndpoint.FormatSummary + (SelectedEndpoint.IsDefaultMultimedia ? " · Default" : string.Empty);
@@ -108,105 +117,172 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public async Task RequestBalanceAsync(int value, bool immediate = false)
     {
-        value = Math.Clamp(Math.Abs(value) <= 2 ? 0 : value, -100, 100);
+        int requestedValue = value;
+        value = Math.Clamp(value, -100, 100);
+        int magnitude = Math.Abs(value);
+        value = magnitude <= 5 ? 0 : magnitude >= 97 ? Math.Sign(value) * 100 : value;
+        bool refreshSnappedThumb = requestedValue != value && Balance == value;
         Balance = value;
+        if (refreshSnappedThumb)
+        {
+            OnPropertyChanged(nameof(BalanceLabel));
+            OnPropertyChanged(nameof(BalanceValue));
+        }
         SaveBalance();
         int version = Interlocked.Increment(ref _applyVersion);
-        if (!immediate) await Task.Delay(35, _lifetime.Token);
-        if (version != _applyVersion || !CanControl || SelectedEndpoint is null) return;
         try
         {
-            _equalizerApo.Apply(SelectedEndpoint.Id, value);
-            StatusMessage = BalanceLabel;
+            if (!immediate) await Task.Delay(35, _lifetime.Token);
+            await _audioStateGate.WaitAsync(_lifetime.Token);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { return; }
+        try
         {
-            CanControl = false;
-            StatusMessage = exception.Message;
+            if (version != _applyVersion || !CanControl || SelectedEndpoint is null) return;
+            try
+            {
+                _equalizerApo.Apply(SelectedEndpoint.Id, value);
+                ClearError();
+                StatusMessage = BalanceLabel;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                CanControl = false;
+                SetError(exception.Message);
+            }
         }
+        finally { _audioStateGate.Release(); }
     }
 
     public void OpenDeviceSelector()
     {
-        try { _equalizerApo.OpenDeviceSelector(); }
+        try
+        {
+            _equalizerApo.OpenDeviceSelector();
+            ClearError();
+        }
         catch (Exception exception) when (exception is IOException or InvalidOperationException)
-        { StatusMessage = exception.Message; }
+        { SetError(exception.Message); }
     }
 
-    public Task ResetAppliedStateForExitAsync()
+    public async Task ResetAppliedStateForExitAsync()
     {
         Interlocked.Increment(ref _applyVersion);
-        if (_activeEndpointId is not null)
+        Interlocked.Increment(ref _activationVersion);
+        await _audioStateGate.WaitAsync();
+        try
         {
-            try { _equalizerApo.Reset(_activeEndpointId); }
-            catch (Exception) { }
+            if (_activeEndpointId is not null)
+            {
+                try { _equalizerApo.Reset(_activeEndpointId); }
+                catch (Exception) { }
+            }
+            CanControl = false;
+            StatusMessage = "Balance restored to center";
         }
-        CanControl = false;
-        StatusMessage = "Balance restored to center";
-        return Task.CompletedTask;
+        finally { _audioStateGate.Release(); }
     }
 
     private async void OnEndpointsChanged(object? sender, EventArgs args)
     {
-        try { await RefreshEndpointsAsync(); }
-        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
+        _deviceRefreshCancellation?.Cancel();
+        var debounce = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        _deviceRefreshCancellation = debounce;
+        try
+        {
+            await Task.Delay(180, debounce.Token);
+            await RefreshEndpointsAsync();
+        }
+        catch (OperationCanceledException) when (debounce.IsCancellationRequested) { }
+        finally
+        {
+            if (ReferenceEquals(_deviceRefreshCancellation, debounce))
+                _deviceRefreshCancellation = null;
+            debounce.Dispose();
+        }
     }
 
     private async Task RefreshEndpointsAsync()
     {
-        IReadOnlyList<AudioEndpoint> values;
-        try { values = await _endpoints.GetActiveRenderEndpointsAsync(_lifetime.Token); }
-        catch (COMException exception) { StatusMessage = $"Audio endpoint error (0x{exception.HResult:X8})"; return; }
-
-        _refreshing = true;
-        _ignoreSelectionUntilUtc = DateTime.UtcNow.AddMilliseconds(400);
+        await _refreshGate.WaitAsync(_lifetime.Token);
         try
         {
-            Endpoints.Clear();
-            foreach (AudioEndpoint endpoint in values) Endpoints.Add(endpoint);
-            SelectConfiguredEndpoint();
+            IReadOnlyList<AudioEndpoint> values;
+            try { values = await _endpoints.GetActiveRenderEndpointsAsync(_lifetime.Token); }
+            catch (COMException exception)
+            {
+                SetError($"Audio endpoint error (0x{exception.HResult:X8})");
+                return;
+            }
+
+            if (values.Count == 0 && _endpoints.InitializationError is { } initializationError)
+            {
+                EngineStatus = "Audio system unavailable";
+                SetError(initializationError);
+            }
+
+            _refreshing = true;
+            _ignoreSelectionUntilUtc = DateTime.UtcNow.AddMilliseconds(400);
+            try
+            {
+                Endpoints.Clear();
+                foreach (AudioEndpoint endpoint in values) Endpoints.Add(endpoint);
+                SelectConfiguredEndpoint();
+            }
+            finally { _refreshing = false; }
+            await ActivateSelectedEndpointAsync();
         }
-        finally { _refreshing = false; }
-        await ActivateSelectedEndpointAsync();
+        finally { _refreshGate.Release(); }
     }
 
     private async Task ActivateSelectedEndpointAsync()
     {
+        int activationVersion = Interlocked.Increment(ref _activationVersion);
         CanControl = false;
-        if (SelectedEndpoint is null)
-        {
-            EngineStatus = "No output selected";
-            StatusMessage = "Choose the final output device";
-            return;
-        }
-        if (_activeEndpointId is not null &&
-            !string.Equals(_activeEndpointId, SelectedEndpoint.Id, StringComparison.OrdinalIgnoreCase))
-        {
-            try { _equalizerApo.Reset(_activeEndpointId); }
-            catch (Exception) { }
-        }
-
-        EqualizerApoStatus status = _equalizerApo.GetStatus(SelectedEndpoint.Id);
-        EngineStatus = status.Message;
-        if (!status.IsReady)
-        {
-            _activeEndpointId = null;
-            StatusMessage = "Configure Equalizer APO for this output";
-            return;
-        }
+        try { await _audioStateGate.WaitAsync(_lifetime.Token); }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { return; }
         try
         {
-            _equalizerApo.Apply(SelectedEndpoint.Id, Balance);
-            _activeEndpointId = SelectedEndpoint.Id;
-            CanControl = true;
-            StatusMessage = "Ready";
+            if (activationVersion != _activationVersion) return;
+            if (SelectedEndpoint is null)
+            {
+                EngineStatus = "No output selected";
+                StatusMessage = "Choose the final output device";
+                return;
+            }
+            AudioEndpoint endpoint = SelectedEndpoint;
+            if (_activeEndpointId is not null &&
+                !string.Equals(_activeEndpointId, endpoint.Id, StringComparison.OrdinalIgnoreCase))
+            {
+                try { _equalizerApo.Reset(_activeEndpointId); }
+                catch (Exception) { }
+            }
+
+            if (activationVersion != _activationVersion) return;
+            EqualizerApoStatus status = _equalizerApo.GetStatus(endpoint.Id);
+            EngineStatus = status.Message;
+            if (!status.IsReady)
+            {
+                _activeEndpointId = null;
+                StatusMessage = "Configure Equalizer APO for this output";
+                return;
+            }
+            try
+            {
+                if (activationVersion != _activationVersion) return;
+                _equalizerApo.Apply(endpoint.Id, Balance);
+                _activeEndpointId = endpoint.Id;
+                CanControl = true;
+                ClearError();
+                StatusMessage = "Ready";
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                EngineStatus = "Equalizer APO configuration error";
+                SetError(exception.Message);
+            }
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
-        {
-            EngineStatus = "Equalizer APO configuration error";
-            StatusMessage = exception.Message;
-        }
-        await Task.CompletedTask;
+        finally { _audioStateGate.Release(); }
     }
 
     private void SelectConfiguredEndpoint()
@@ -236,7 +312,20 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         try { await _settingsService.SaveAsync(_settings, _lifetime.Token); }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        { StatusMessage = exception.Message; }
+        { SetError(exception.Message); }
+    }
+
+    private void SetError(string message)
+    {
+        ErrorMessage = message;
+        HasError = true;
+        StatusMessage = message;
+    }
+
+    private void ClearError()
+    {
+        HasError = false;
+        ErrorMessage = string.Empty;
     }
 
     private void RaiseEndpointProperties()
@@ -260,6 +349,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public void Dispose()
     {
         _endpoints.EndpointsChanged -= OnEndpointsChanged;
+        _deviceRefreshCancellation?.Cancel();
         if (_activeEndpointId is not null)
         {
             try { _equalizerApo.Reset(_activeEndpointId); }

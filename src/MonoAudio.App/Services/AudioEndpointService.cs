@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Microsoft.UI.Dispatching;
 using MonoAudio.App.Interop;
 using MonoAudio.App.Models;
 
@@ -7,7 +8,7 @@ namespace MonoAudio.App.Services;
 
 public sealed unsafe class AudioEndpointService : IDisposable
 {
-    private readonly SynchronizationContext? _synchronizationContext = SynchronizationContext.Current;
+    private readonly DispatcherQueue _dispatcher;
     private GCHandle _selfHandle;
     private bool _initialized;
     private bool _disposed;
@@ -15,8 +16,9 @@ public sealed unsafe class AudioEndpointService : IDisposable
     public event EventHandler? EndpointsChanged;
     public string? InitializationError { get; private set; }
 
-    public AudioEndpointService()
+    public AudioEndpointService(DispatcherQueue dispatcher)
     {
+        _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         try
         {
             _selfHandle = GCHandle.Alloc(this);
@@ -42,8 +44,11 @@ public sealed unsafe class AudioEndpointService : IDisposable
         }
     }
 
-    public Task<IReadOnlyList<AudioEndpoint>> GetActiveRenderEndpointsAsync(CancellationToken cancellationToken = default) =>
-        Task.Run<IReadOnlyList<AudioEndpoint>>(() => Enumerate(), cancellationToken);
+    public Task<IReadOnlyList<AudioEndpoint>> GetActiveRenderEndpointsAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult<IReadOnlyList<AudioEndpoint>>(Enumerate());
+    }
 
     private IReadOnlyList<AudioEndpoint> Enumerate()
     {
@@ -80,16 +85,20 @@ public sealed unsafe class AudioEndpointService : IDisposable
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static void OnNativeDeviceChanged(uint eventType, nint endpointId, nint context)
     {
-        _ = endpointId;
-        // Per-channel endpoint-volume writes can surface as property notifications.
-        // Re-enumerating in response would end and restore the active balance session.
-        if (eventType == 5) return; // MonoAudioDevice_PropertyChanged
-        var handle = GCHandle.FromIntPtr(context);
-        if (handle.Target is not AudioEndpointService service || service._disposed) return;
-        if (service._synchronizationContext is { } synchronizationContext)
-            synchronizationContext.Post(static state => ((AudioEndpointService)state!).EndpointsChanged?.Invoke(state, EventArgs.Empty), service);
-        else
-            service.EndpointsChanged?.Invoke(service, EventArgs.Empty);
+        try
+        {
+            _ = endpointId;
+            // Per-channel endpoint-volume writes can surface as property notifications.
+            // Re-enumerating in response would end and restore the active balance session.
+            if (eventType == 5) return; // MonoAudioDevice_PropertyChanged
+            var handle = GCHandle.FromIntPtr(context);
+            if (handle.Target is not AudioEndpointService service || service._disposed) return;
+            _ = service._dispatcher.TryEnqueue(() =>
+            {
+                if (!service._disposed) service.EndpointsChanged?.Invoke(service, EventArgs.Empty);
+            });
+        }
+        catch (Exception) { /* Exceptions must never cross the unmanaged callback boundary. */ }
     }
 
     public void Dispose()

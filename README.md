@@ -14,7 +14,7 @@ channel remains 0 dB; full left is the inverse. Exit always writes a centered pr
 
 ## Requirements
 
-- Windows 11 x64
+- Windows 10 version 2004 (build 19041) or later, x64
 - Equalizer APO installed and enabled for the final output in Device Selector
 - .NET 10 and Visual Studio 2022 C++ Build Tools for development
 
@@ -25,7 +25,7 @@ and owns only `config\MonoAudio\balance.txt`.
 
 ```bat
 scripts\build.cmd
-scripts\test.cmd
+scripts\build-installer.cmd
 ```
 
 The automated tests do not change Equalizer APO configuration or audio levels.

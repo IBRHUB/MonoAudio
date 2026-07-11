@@ -14,21 +14,55 @@ public sealed class ManagedConfigFile
 
     public string RootConfigPath => Path.Combine(_configDirectory, "config.txt");
     public string BalanceConfigPath => Path.Combine(_configDirectory, "MonoAudio", "balance.txt");
+    private static string ManagedBlock =>
+        string.Join(Environment.NewLine, BeginMarker, IncludeLine, EndMarker, string.Empty);
 
     public void EnsureInclude()
     {
         if (!File.Exists(RootConfigPath)) throw new FileNotFoundException("Equalizer APO config.txt was not found.", RootConfigPath);
         string content = File.ReadAllText(RootConfigPath);
-        if (content.Contains(BeginMarker, StringComparison.Ordinal)) return;
+        if (content.Contains(ManagedBlock, StringComparison.Ordinal)) return;
+        content = RemoveManagedBlocks(content);
         string separator = content.Length == 0 || content.EndsWith('\n') ? string.Empty : Environment.NewLine;
-        string block = string.Join(Environment.NewLine, BeginMarker, IncludeLine, EndMarker, string.Empty);
-        WriteAtomic(RootConfigPath, content + separator + block);
+        WriteAtomic(RootConfigPath, content + separator + ManagedBlock);
     }
 
     public void WriteBalance(string endpointId, int balance)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(BalanceConfigPath)!);
         WriteAtomic(BalanceConfigPath, BalanceProfile.Render(endpointId, balance));
+    }
+
+    public void Cleanup()
+    {
+        if (File.Exists(RootConfigPath))
+        {
+            string content = File.ReadAllText(RootConfigPath);
+            string cleaned = RemoveManagedBlocks(content);
+            if (!string.Equals(content, cleaned, StringComparison.Ordinal))
+                WriteAtomic(RootConfigPath, cleaned);
+        }
+
+        if (File.Exists(BalanceConfigPath)) File.Delete(BalanceConfigPath);
+        string? ownedDirectory = Path.GetDirectoryName(BalanceConfigPath);
+        if (ownedDirectory is not null && Directory.Exists(ownedDirectory) &&
+            !Directory.EnumerateFileSystemEntries(ownedDirectory).Any())
+            Directory.Delete(ownedDirectory);
+    }
+
+    private static string RemoveManagedBlocks(string content)
+    {
+        while (true)
+        {
+            int begin = content.IndexOf(BeginMarker, StringComparison.Ordinal);
+            if (begin < 0) return content;
+            int end = content.IndexOf(EndMarker, begin + BeginMarker.Length, StringComparison.Ordinal);
+            if (end < 0) return content[..begin].TrimEnd('\r', '\n') + Environment.NewLine;
+            end += EndMarker.Length;
+            if (end < content.Length && content[end] == '\r') end++;
+            if (end < content.Length && content[end] == '\n') end++;
+            content = content.Remove(begin, end - begin);
+        }
     }
 
     private static void WriteAtomic(string path, string content)

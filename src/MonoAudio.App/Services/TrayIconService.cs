@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Microsoft.UI.Dispatching;
 using MonoAudio.App.Interop;
 
 namespace MonoAudio.App.Services;
@@ -8,12 +9,13 @@ public enum TrayCommand : uint { Open = 1, CenterBalance = 2, Settings = 3, Exit
 
 public sealed unsafe class TrayIconService : IDisposable
 {
-    private readonly SynchronizationContext? _context = SynchronizationContext.Current;
+    private readonly DispatcherQueue _dispatcher;
     private GCHandle _selfHandle;
     private bool _disposed;
 
-    public TrayIconService()
+    public TrayIconService(DispatcherQueue dispatcher)
     {
+        _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         try
         {
             _selfHandle = GCHandle.Alloc(this);
@@ -42,17 +44,18 @@ public sealed unsafe class TrayIconService : IDisposable
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static void OnNativeCommand(uint command, nint context)
     {
-        var handle = GCHandle.FromIntPtr(context);
-        if (handle.Target is not TrayIconService service || service._disposed ||
-            !Enum.IsDefined(typeof(TrayCommand), command)) return;
-        var value = (TrayCommand)command;
-        if (service._context is { } synchronizationContext)
-            synchronizationContext.Post(static state =>
+        try
+        {
+            var handle = GCHandle.FromIntPtr(context);
+            if (handle.Target is not TrayIconService service || service._disposed ||
+                !Enum.IsDefined(typeof(TrayCommand), command)) return;
+            var value = (TrayCommand)command;
+            _ = service._dispatcher.TryEnqueue(() =>
             {
-                var (sender, trayCommand) = ((TrayIconService, TrayCommand))state!;
-                sender.CommandInvoked?.Invoke(sender, trayCommand);
-            }, (service, value));
-        else service.CommandInvoked?.Invoke(service, value);
+                if (!service._disposed) service.CommandInvoked?.Invoke(service, value);
+            });
+        }
+        catch (Exception) { /* Exceptions must never cross the unmanaged callback boundary. */ }
     }
 
     public void Dispose()

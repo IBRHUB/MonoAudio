@@ -5,6 +5,7 @@
 #include <memory>
 #include <mutex>
 #include <new>
+#include <string>
 
 namespace {
 constexpr wchar_t kWindowClass[] = L"MonoAudio.TrayWindow";
@@ -28,13 +29,15 @@ public:
         window_ = CreateWindowExW(0, kWindowClass, L"Mono Audio", 0, 0, 0, 0, 0,
                                   HWND_MESSAGE, nullptr, windowClass.hInstance, this);
         if (!window_) return HRESULT_FROM_WIN32(GetLastError());
-        return AddIcon(tooltip);
+        tooltip_ = tooltip ? tooltip : L"Mono Audio";
+        return AddIcon();
     }
 
     HRESULT Update(const wchar_t* tooltip, bool active) noexcept {
         active_ = active;
+        tooltip_ = tooltip ? tooltip : L"Mono Audio";
         NOTIFYICONDATAW data = Data(NIF_TIP);
-        StringCchCopyW(data.szTip, ARRAYSIZE(data.szTip), tooltip ? tooltip : L"Mono Audio");
+        StringCchCopyW(data.szTip, ARRAYSIZE(data.szTip), tooltip_.c_str());
         return Shell_NotifyIconW(NIM_MODIFY, &data) ? S_OK : HRESULT_FROM_WIN32(GetLastError());
     }
 
@@ -56,11 +59,11 @@ private:
         return data;
     }
 
-    HRESULT AddIcon(const wchar_t* tooltip) noexcept {
+    HRESULT AddIcon() noexcept {
         auto data = Data(NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP);
         data.uCallbackMessage = kTrayMessage;
         data.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
-        StringCchCopyW(data.szTip, ARRAYSIZE(data.szTip), tooltip ? tooltip : L"Mono Audio");
+        StringCchCopyW(data.szTip, ARRAYSIZE(data.szTip), tooltip_.c_str());
         if (!Shell_NotifyIconW(NIM_ADD, &data)) return HRESULT_FROM_WIN32(GetLastError());
         data.uVersion = NOTIFYICON_VERSION_4;
         Shell_NotifyIconW(NIM_SETVERSION, &data);
@@ -100,13 +103,17 @@ private:
         }
         if (!self) return DefWindowProcW(window, message, wParam, lParam);
         if (message == self->taskbarCreated_) {
-            self->AddIcon(L"Mono Audio");
+            self->AddIcon();
             return 0;
         }
         if (message == kTrayMessage) {
             const UINT event = LOWORD(lParam);
-            if (event == WM_LBUTTONUP || event == NIN_SELECT) self->Notify(MonoAudioTray_Open);
-            else if (event == WM_RBUTTONUP || event == WM_CONTEXTMENU) self->ShowMenu();
+            // NOTIFYICON_VERSION_4 reports one semantic activation notification.
+            // Handling the legacy mouse-up message too can toggle the flyout twice.
+            if (event == NIN_SELECT || event == NIN_KEYSELECT)
+                self->Notify(MonoAudioTray_Open);
+            else if (event == WM_CONTEXTMENU)
+                self->ShowMenu();
             return 0;
         }
         return DefWindowProcW(window, message, wParam, lParam);
@@ -117,6 +124,7 @@ private:
     void* context_{};
     UINT taskbarCreated_{};
     bool active_{};
+    std::wstring tooltip_{L"Mono Audio"};
 };
 
 std::mutex trayMutex;

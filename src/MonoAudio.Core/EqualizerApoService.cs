@@ -52,9 +52,25 @@ public sealed class EqualizerApoService
 
     public void Reset(string endpointId) => Apply(endpointId, 0);
 
-    public void OpenDeviceSelector() => Process.Start(new ProcessStartInfo
+    public void CleanupManagedConfiguration() => _config.Cleanup();
+
+    public void OpenDeviceSelector()
     {
-        FileName = Path.Combine(_installDirectory, "DeviceSelector.exe"),
-        UseShellExecute = true
-    });
+        string selector = Path.GetFullPath(Path.Combine(_installDirectory, "DeviceSelector.exe"));
+        if (!File.Exists(selector))
+            throw new FileNotFoundException("Equalizer APO Device Selector is not installed.", selector);
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = selector,
+                WorkingDirectory = Path.GetDirectoryName(selector)!,
+                UseShellExecute = true
+            });
+        }
+        catch (System.ComponentModel.Win32Exception exception)
+        {
+            throw new IOException("Equalizer APO Device Selector could not be opened.", exception);
+        }
+    }
 }
