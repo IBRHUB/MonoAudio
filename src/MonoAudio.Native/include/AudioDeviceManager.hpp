@@ -17,8 +17,6 @@ public:
 
     HRESULT Initialize(MonoAudioDeviceChangedCallback callback, void* context) noexcept;
     HRESULT Enumerate(MonoAudioEndpointInfo** endpoints, std::uint32_t* count) noexcept;
-    HRESULT GetDefaultId(wchar_t** endpointId) noexcept;
-
 private:
     Microsoft::WRL::ComPtr<IMMDeviceEnumerator> enumerator_;
     DeviceNotificationClient* notificationClient_{};
@@ -26,4 +24,3 @@ private:
 };
 
 } // namespace monoaudio::native
-

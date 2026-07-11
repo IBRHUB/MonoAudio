@@ -80,8 +80,10 @@ public sealed unsafe class AudioEndpointService : IDisposable
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static void OnNativeDeviceChanged(uint eventType, nint endpointId, nint context)
     {
-        _ = eventType;
         _ = endpointId;
+        // Per-channel endpoint-volume writes can surface as property notifications.
+        // Re-enumerating in response would end and restore the active balance session.
+        if (eventType == 5) return; // MonoAudioDevice_PropertyChanged
         var handle = GCHandle.FromIntPtr(context);
         if (handle.Target is not AudioEndpointService service || service._disposed) return;
         if (service._synchronizationContext is { } synchronizationContext)
@@ -99,4 +101,3 @@ public sealed unsafe class AudioEndpointService : IDisposable
         GC.SuppressFinalize(this);
     }
 }
-

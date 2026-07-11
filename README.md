@@ -1,9 +1,31 @@
 # Mono Audio
 
-Mono Audio is a Windows 11 accessibility audio router. Applications play to a dedicated
-`Mono Audio` virtual output; the desktop app applies dual-mono and left/right balance
-then sends the result to the physical output selected by the user
+Mono Audio is a tray-first Windows 11 balance controller backed by Equalizer APO.
+It does not capture audio, install a virtual cable, change the Windows default output,
+or modify endpoint volume controls.
 
 ```text
-Windows shared-mode apps -> Mono Audio virtual output -> router + DSP -> physical output
+applications -> optional mixer such as SteelSeries Sonar -> Equalizer APO -> final output
 ```
+
+The tray flyout selects the final render endpoint and attenuates only the opposite channel.
+At center both channels are 0 dB. At full right the left channel is -100 dB while the right
+channel remains 0 dB; full left is the inverse. Exit always writes a centered profile.
+
+## Requirements
+
+- Windows 11 x64
+- Equalizer APO installed and enabled for the final output in Device Selector
+- .NET 10 and Visual Studio 2022 C++ Build Tools for development
+
+Mono Audio preserves the user's existing `config.txt`. It appends one marked include block
+and owns only `config\MonoAudio\balance.txt`.
+
+## Build and test
+
+```bat
+scripts\build.cmd
+scripts\test.cmd
+```
+
+The automated tests do not change Equalizer APO configuration or audio levels.

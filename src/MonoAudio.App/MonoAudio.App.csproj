@@ -18,6 +18,9 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MonoAudio.Core\MonoAudio.Core.csproj" />
+  </ItemGroup>
   <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)..\..\artifacts\x64\Release\MonoAudio.Native.dll')">
     <Content Include="..\..\artifacts\x64\Release\MonoAudio.Native.dll" Link="MonoAudio.Native.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

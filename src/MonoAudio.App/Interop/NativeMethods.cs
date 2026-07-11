@@ -5,7 +5,7 @@ namespace MonoAudio.App.Interop;
 
 internal static partial class NativeMethods
 {
-    internal const string LibraryName = "MonoAudio.Native.dll";
+    private const string LibraryName = "MonoAudio.Native.dll";
 
     [StructLayout(LayoutKind.Sequential)]
     internal struct EndpointInfo
@@ -42,38 +42,9 @@ internal static partial class NativeMethods
 
     [LibraryImport(LibraryName, EntryPoint = "MonoAudio_UpdateTrayIcon", StringMarshalling = StringMarshalling.Utf16)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]
-    internal static partial int UpdateTrayIcon(string tooltip, uint monoEnabled, uint followDefault);
+    internal static partial int UpdateTrayIcon(string tooltip, uint active);
 
     [LibraryImport(LibraryName, EntryPoint = "MonoAudio_DestroyTrayIcon")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]
     internal static partial void DestroyTrayIcon();
-
-    [StructLayout(LayoutKind.Sequential)]
-    internal struct RouterSnapshot
-    {
-        internal uint State;
-        internal int LastError;
-        internal ulong CapturedFrames;
-        internal ulong RenderedFrames;
-        internal ulong UnderrunFrames;
-        internal ulong OverrunFrames;
-        internal uint RingFillFrames;
-        internal uint SampleRate;
-    }
-
-    [LibraryImport(LibraryName, EntryPoint = "MonoAudio_RouterStart", StringMarshalling = StringMarshalling.Utf16)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]
-    internal static partial int RouterStart(string sourceEndpointId, string targetEndpointId);
-
-    [LibraryImport(LibraryName, EntryPoint = "MonoAudio_RouterStop")]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]
-    internal static partial void RouterStop();
-
-    [LibraryImport(LibraryName, EntryPoint = "MonoAudio_RouterSetParameters")]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]
-    internal static partial void RouterSetParameters(uint monoEnabled, float balance);
-
-    [LibraryImport(LibraryName, EntryPoint = "MonoAudio_RouterGetSnapshot")]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]
-    internal static partial RouterSnapshot RouterGetSnapshot();
 }

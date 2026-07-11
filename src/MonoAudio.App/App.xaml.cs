@@ -2,80 +2,102 @@ using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
 using MonoAudio.App.Services;
 using MonoAudio.App.ViewModels;
+using MonoAudio.Core;
 
 namespace MonoAudio.App;
 
 public partial class App : Application
 {
-    private MainWindow? _window;
+    private static readonly string StartupLog = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Mono Audio", "startup.log");
+    private readonly Microsoft.UI.Dispatching.DispatcherQueue _dispatcher =
+        Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
     private MainViewModel? _viewModel;
-    private TrayIconService? _trayIcon;
+    private BalanceFlyoutWindow? _flyout;
+    private SettingsWindow? _settings;
+    private TrayIconService? _tray;
     private AppInstance? _mainInstance;
 
     public App()
     {
+        Directory.CreateDirectory(Path.GetDirectoryName(StartupLog)!);
+        File.WriteAllText(StartupLog, $"{DateTimeOffset.Now:O} App constructed{Environment.NewLine}");
+        UnhandledException += (_, args) =>
+            File.AppendAllText(StartupLog, $"UNHANDLED {args.Exception}{Environment.NewLine}");
         InitializeComponent();
     }
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
+        Log("OnLaunched");
         _mainInstance = AppInstance.FindOrRegisterForKey("MonoAudio.Main");
+        Log($"AppInstance current={_mainInstance.IsCurrent}");
         if (!_mainInstance.IsCurrent)
         {
             await _mainInstance.RedirectActivationToAsync(AppInstance.GetCurrent().GetActivatedEventArgs());
             Exit();
             return;
         }
-        _mainInstance.Activated += (_, _) =>
-        {
-            var window = _window;
-            if (window is not null) window.DispatcherQueue.TryEnqueue(window.ShowWindow);
-        };
 
-        var settings = new SettingsService();
-        var endpoints = new AudioEndpointService();
-        var router = new AudioRouterService();
-        var viewModel = new MainViewModel(endpoints, router, settings);
-        _viewModel = viewModel;
-        _window = new MainWindow(viewModel);
-        _trayIcon = new TrayIconService();
-        _trayIcon.CommandInvoked += OnTrayCommand;
-        _window.SetTrayAvailable(_trayIcon.IsAvailable);
-        viewModel.PropertyChanged += (_, _) =>
-            _trayIcon.Update(viewModel.EndpointName, viewModel.MonoEnabled, viewModel.FollowDefaultOutput);
-        _window.Closed += (_, _) =>
-        {
-            _trayIcon?.Dispose();
-            _trayIcon = null;
-        };
-        _window.Activate();
-        await viewModel.InitializeAsync();
-        _trayIcon.Update(viewModel.EndpointName, viewModel.MonoEnabled, viewModel.FollowDefaultOutput);
+        _viewModel = new MainViewModel(new AudioEndpointService(), new EqualizerApoService(), new SettingsService());
+        // Keep a real HWND alive before the first await; a tray-first WinUI app otherwise
+        // has no window owner and the application can terminate during asynchronous startup.
+        _flyout = CreateFlyout(_viewModel);
+        Log("Flyout created");
+        await _viewModel.InitializeAsync();
+        Log("ViewModel initialized");
+        _tray = new TrayIconService();
+        Log($"Tray available={_tray.IsAvailable}");
+        _tray.CommandInvoked += OnTrayCommand;
+        _viewModel.PropertyChanged += (_, _) =>
+            _tray.Update(_viewModel.EndpointName, _viewModel.Balance);
+        _tray.Update(_viewModel.EndpointName, _viewModel.Balance);
+
+        _mainInstance.Activated += (_, _) => _dispatcher.TryEnqueue(ShowFlyout);
+        if (!args.Arguments.Contains("--background", StringComparison.OrdinalIgnoreCase)) ShowFlyout();
+        Log("Startup complete");
+    }
+
+    private static void Log(string message) =>
+        File.AppendAllText(StartupLog, $"{DateTimeOffset.Now:O} {message}{Environment.NewLine}");
+
+    private void ShowFlyout()
+    {
+        if (_viewModel is null) return;
+        _flyout?.ToggleFlyout();
+    }
+
+    private BalanceFlyoutWindow CreateFlyout(MainViewModel viewModel)
+    {
+        var window = new BalanceFlyoutWindow(viewModel);
+        window.SettingsRequested += (_, _) => ShowSettings();
+        return window;
+    }
+
+    private void ShowSettings()
+    {
+        if (_viewModel is null) return;
+        _settings ??= new SettingsWindow(_viewModel);
+        _settings.ShowWindow();
     }
 
     private async void OnTrayCommand(object? sender, TrayCommand command)
     {
-        if (_window is null || _viewModel is null) return;
-        try
+        if (_viewModel is null) return;
+        switch (command)
         {
-            switch (command)
-            {
-                case TrayCommand.Open:
-                case TrayCommand.Settings:
-                    _window.ShowWindow();
-                    break;
-                case TrayCommand.ToggleMono:
-                    await _viewModel.RequestMonoAsync(!_viewModel.MonoEnabled);
-                    break;
-                case TrayCommand.CenterBalance:
-                    await _viewModel.RequestBalanceAsync(0);
-                    break;
-                case TrayCommand.Exit:
-                    await _viewModel.ResetAppliedStateForExitAsync();
-                    _window.ForceClose();
-                    break;
-            }
+            case TrayCommand.Open: ShowFlyout(); break;
+            case TrayCommand.Settings: ShowSettings(); break;
+            case TrayCommand.CenterBalance: await _viewModel.RequestBalanceAsync(0, true); break;
+            case TrayCommand.Exit:
+                await _viewModel.ResetAppliedStateForExitAsync();
+                _flyout?.ForceClose();
+                _settings?.ForceClose();
+                _tray?.Dispose();
+                _viewModel.Dispose();
+                Exit();
+                break;
         }
-        catch (OperationCanceledException) { }
     }
 }

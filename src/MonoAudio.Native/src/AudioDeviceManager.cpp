@@ -154,22 +154,4 @@ HRESULT AudioDeviceManager::Enumerate(MonoAudioEndpointInfo** endpoints,
     }
 }
 
-HRESULT AudioDeviceManager::GetDefaultId(wchar_t** endpointId) noexcept {
-    if (endpointId == nullptr) return E_POINTER;
-    *endpointId = nullptr;
-    if (!enumerator_) return CO_E_NOTINITIALIZED;
-    try {
-        const auto id = DefaultId(enumerator_.Get(), eMultimedia);
-        if (id.empty()) return E_NOTFOUND;
-        *endpointId = Duplicate(id.c_str());
-        return S_OK;
-    } catch (HRESULT result) {
-        return result;
-    } catch (const std::bad_alloc&) {
-        return E_OUTOFMEMORY;
-    } catch (...) {
-        return E_FAIL;
-    }
-}
-
 } // namespace monoaudio::native

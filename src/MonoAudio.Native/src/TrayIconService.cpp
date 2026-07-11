@@ -31,9 +31,8 @@ public:
         return AddIcon(tooltip);
     }
 
-    HRESULT Update(const wchar_t* tooltip, bool monoEnabled, bool followDefault) noexcept {
-        monoEnabled_ = monoEnabled;
-        followDefault_ = followDefault;
+    HRESULT Update(const wchar_t* tooltip, bool active) noexcept {
+        active_ = active;
         NOTIFYICONDATAW data = Data(NIF_TIP);
         StringCchCopyW(data.szTip, ARRAYSIZE(data.szTip), tooltip ? tooltip : L"Mono Audio");
         return Shell_NotifyIconW(NIM_MODIFY, &data) ? S_OK : HRESULT_FROM_WIN32(GetLastError());
@@ -77,11 +76,9 @@ private:
         if (!menu) return;
         AppendMenuW(menu, MF_STRING, MonoAudioTray_Open, L"Open Mono Audio");
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(menu, MF_STRING | (monoEnabled_ ? MF_CHECKED : 0),
-                    MonoAudioTray_ToggleMono, monoEnabled_ ? L"Mono: On" : L"Mono: Off");
-        AppendMenuW(menu, MF_STRING, MonoAudioTray_CenterBalance, L"Balance: Center");
-        AppendMenuW(menu, MF_STRING | (followDefault_ ? MF_CHECKED : 0),
-                    MonoAudioTray_Settings, L"Follow default output");
+        AppendMenuW(menu, MF_STRING | (active_ ? 0 : MF_GRAYED),
+                    MonoAudioTray_CenterBalance, L"Center balance");
+        AppendMenuW(menu, MF_STRING, MonoAudioTray_Settings, L"Settings");
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(menu, MF_STRING, MonoAudioTray_Exit, L"Exit");
         POINT point{};
@@ -119,8 +116,7 @@ private:
     MonoAudioTrayCommandCallback callback_{};
     void* context_{};
     UINT taskbarCreated_{};
-    bool monoEnabled_{};
-    bool followDefault_{true};
+    bool active_{};
 };
 
 std::mutex trayMutex;
@@ -140,10 +136,9 @@ HRESULT __stdcall MonoAudio_CreateTrayIcon(const wchar_t* tooltip,
     return S_OK;
 }
 
-HRESULT __stdcall MonoAudio_UpdateTrayIcon(const wchar_t* tooltip, std::uint32_t monoEnabled,
-                                           std::uint32_t followDefault) noexcept {
+HRESULT __stdcall MonoAudio_UpdateTrayIcon(const wchar_t* tooltip, std::uint32_t active) noexcept {
     std::scoped_lock lock(trayMutex);
-    return trayIcon ? trayIcon->Update(tooltip, monoEnabled != 0, followDefault != 0)
+    return trayIcon ? trayIcon->Update(tooltip, active != 0)
                     : CO_E_NOTINITIALIZED;
 }
 
