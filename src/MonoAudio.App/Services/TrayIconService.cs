@@ -27,7 +27,7 @@ public sealed unsafe class TrayIconService : IDisposable
         {
             _selfHandle = GCHandle.Alloc(this);
             delegate* unmanaged[Stdcall]<uint, nint, void> callback = &OnNativeCommand;
-            int result = NativeMethods.CreateTrayIcon("Mono Audio", (nint)callback, GCHandle.ToIntPtr(_selfHandle));
+            int result = NativeMethods.CreateTrayIcon("Auralis", (nint)callback, GCHandle.ToIntPtr(_selfHandle));
             IsAvailable = result >= 0;
             if (!IsAvailable) _selfHandle.Free();
         }
@@ -44,12 +44,12 @@ public sealed unsafe class TrayIconService : IDisposable
     {
         if (!IsAvailable || _disposed) return;
         string tooltip = !isProcessingEnabled
-            ? "Mono Audio: Audio processing disabled"
+            ? "Auralis: Audio processing disabled"
             : isMonoEnabled
-                ? $"Mono Audio: {endpointName} · Mono"
+                ? $"Auralis: {endpointName} · Mono"
             : balance == 0
-                ? $"Mono Audio: {endpointName} · Ready"
-                : $"Mono Audio: {endpointName} · {balance:+#;-#;0}%";
+                ? $"Auralis: {endpointName} · Ready"
+                : $"Auralis: {endpointName} · {balance:+#;-#;0}%";
         if (tooltip.Length > 120) tooltip = tooltip[..120];
         _ = NativeMethods.UpdateTrayIcon(tooltip,
                                          isProcessingEnabled && (isMonoEnabled || balance != 0) ? 1U : 0U,

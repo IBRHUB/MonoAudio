@@ -93,4 +93,4 @@ try
 }
 finally { Directory.Delete(directory, true); }
 
-Console.WriteLine($"PASS: {checks} MonoAudio.Core checks");
+Console.WriteLine($"PASS: {checks} Auralis.Core checks");

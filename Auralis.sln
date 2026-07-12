@@ -2,15 +2,15 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{BC8A1FFA-BEE3-4634-8014-F334798102B3}") = "MonoAudio.Native", "src\MonoAudio.Native\MonoAudio.Native.vcxproj", "{156A7967-BAD7-431D-B3D3-170814CD9486}"
+Project("{BC8A1FFA-BEE3-4634-8014-F334798102B3}") = "Auralis.Native", "src\MonoAudio.Native\MonoAudio.Native.vcxproj", "{156A7967-BAD7-431D-B3D3-170814CD9486}"
 EndProject
-Project("{BC8A1FFA-BEE3-4634-8014-F334798102B3}") = "MonoAudio.Native.Tests", "tests\MonoAudio.Native.Tests\MonoAudio.Native.Tests.vcxproj", "{93CCEFDC-4AE3-4014-95AB-33974120BB71}"
+Project("{BC8A1FFA-BEE3-4634-8014-F334798102B3}") = "Auralis.Native.Tests", "tests\MonoAudio.Native.Tests\MonoAudio.Native.Tests.vcxproj", "{93CCEFDC-4AE3-4014-95AB-33974120BB71}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MonoAudio.Core", "src\MonoAudio.Core\MonoAudio.Core.csproj", "{6AF202FA-8DCE-4C13-965D-1147360AB524}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Auralis.Core", "src\MonoAudio.Core\MonoAudio.Core.csproj", "{6AF202FA-8DCE-4C13-965D-1147360AB524}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MonoAudio.Core.Tests", "tests\MonoAudio.Core.Tests\MonoAudio.Core.Tests.csproj", "{8FCBB27D-4282-4F20-B057-3E110867448D}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Auralis.Core.Tests", "tests\MonoAudio.Core.Tests\MonoAudio.Core.Tests.csproj", "{8FCBB27D-4282-4F20-B057-3E110867448D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MonoAudio.App", "src\MonoAudio.App\MonoAudio.App.csproj", "{D7E9D4EF-AB45-47AA-8FE8-A7E3E4A12CA0}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Auralis", "src\MonoAudio.App\MonoAudio.App.csproj", "{D7E9D4EF-AB45-47AA-8FE8-A7E3E4A12CA0}"
 EndProject
 Global
   GlobalSection(SolutionConfigurationPlatforms) = preSolution

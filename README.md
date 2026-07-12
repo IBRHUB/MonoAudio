@@ -1,6 +1,6 @@
-# Mono Audio
+# Auralis
 
-Mono Audio is a tray-first Windows 11 balance and stereo-to-mono controller backed by Equalizer APO.
+Auralis is a tray-first Windows 11 balance and stereo-to-mono controller backed by Equalizer APO.
 It does not capture audio, install a virtual cable, change the Windows default output,
 or modify endpoint volume controls.
 
@@ -20,13 +20,13 @@ so audio present on only one side remains audible from both sides.
 - Equalizer APO installed and enabled for the final output in Device Selector
 - .NET 10 and Visual Studio 2022 C++ Build Tools for development
 
-Mono Audio preserves the user's existing `config.txt`. It appends one marked include block
+Auralis preserves the user's existing `config.txt`. It appends one marked include block
 and owns only the files under `config\MonoAudio`.
 
 ## Import a Squiglink EQ profile
 
 Export the parametric EQ from Squiglink in Equalizer APO format, then open **Settings > EQ profile > Import**
-and select the downloaded `.txt` file. Mono Audio treats that file only as import data: it validates and
+and select the downloaded `.txt` file. Auralis treats that file only as import data: it validates and
 normalizes the preamp and active parametric filters, then writes compatible Equalizer APO commands directly
 into its managed configuration. Profiles are stored per output device and can be enabled, disabled, replaced,
 or removed without disabling balance or mono processing.

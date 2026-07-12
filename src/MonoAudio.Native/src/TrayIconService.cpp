@@ -26,16 +26,16 @@ public:
         windowClass.lpszClassName = kWindowClass;
         if (RegisterClassExW(&windowClass) == 0 && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
             return HRESULT_FROM_WIN32(GetLastError());
-        window_ = CreateWindowExW(0, kWindowClass, L"Mono Audio", 0, 0, 0, 0, 0,
+        window_ = CreateWindowExW(0, kWindowClass, L"Auralis", 0, 0, 0, 0, 0,
                                   HWND_MESSAGE, nullptr, windowClass.hInstance, this);
         if (!window_) return HRESULT_FROM_WIN32(GetLastError());
-        tooltip_ = tooltip ? tooltip : L"Mono Audio";
+        tooltip_ = tooltip ? tooltip : L"Auralis";
         return AddIcon();
     }
 
     HRESULT Update(const wchar_t* tooltip, bool active, bool enabled) noexcept {
         if (active_ != active || enabled_ != enabled) SetIcon(active, enabled);
-        tooltip_ = tooltip ? tooltip : L"Mono Audio";
+        tooltip_ = tooltip ? tooltip : L"Auralis";
         NOTIFYICONDATAW data = Data(NIF_TIP | NIF_ICON);
         data.hIcon = icon_;
         StringCchCopyW(data.szTip, ARRAYSIZE(data.szTip), tooltip_.c_str());
@@ -84,7 +84,7 @@ private:
     void ShowMenu() noexcept {
         HMENU menu = CreatePopupMenu();
         if (!menu) return;
-        AppendMenuW(menu, MF_STRING, MonoAudioTray_Open, L"Open Mono Audio");
+        AppendMenuW(menu, MF_STRING, MonoAudioTray_Open, L"Open Auralis");
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(menu, MF_STRING | (enabled_ ? 0 : MF_GRAYED),
                     MonoAudioTray_CenterBalance, L"Center balance");
@@ -210,7 +210,7 @@ private:
     bool active_{};
     bool enabled_{true};
     HICON icon_{};
-    std::wstring tooltip_{L"Mono Audio"};
+    std::wstring tooltip_{L"Auralis"};
 };
 
 std::mutex trayMutex;

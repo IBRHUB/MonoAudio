@@ -23,7 +23,7 @@ public sealed record EqualizerApoProfile(double PreampDb, IReadOnlyList<Parametr
     {
         var lines = new List<string>
         {
-            "# Imported and validated by Mono Audio",
+            "# Imported and validated by Auralis",
             $"Preamp: {Format(PreampDb)} dB"
         };
         lines.AddRange(Filters.Select((filter, index) =>

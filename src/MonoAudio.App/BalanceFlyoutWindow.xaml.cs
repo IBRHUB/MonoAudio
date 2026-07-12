@@ -162,7 +162,7 @@ public sealed partial class BalanceFlyoutWindow : Window
         {
             FlyoutPage.Devices => "Sound output",
             FlyoutPage.Settings => "Settings",
-            _ => "Mono Audio"
+            _ => "Auralis"
         };
         if (_state != FlyoutState.Hidden)
         {

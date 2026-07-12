@@ -12,7 +12,7 @@ echo Publishing a self-contained application...
 dotnet publish "%ROOT%\src\MonoAudio.App\MonoAudio.App.csproj" -c Release -r win-x64 --self-contained true -p:Platform=x64 --no-restore
 if errorlevel 1 exit /b %ERRORLEVEL%
 
-if not exist "%APP_OUT%\MonoAudio.App.exe" (
+if not exist "%APP_OUT%\Auralis.exe" (
   echo ERROR: Build output not found at %APP_OUT%
   exit /b 1
 )
@@ -26,13 +26,13 @@ if errorlevel 1 (
 mkdir "%STAGING%\app" 2>nul
 mkdir "%INSTALLER%\output" 2>nul
 
-echo Staging Mono Audio files...
+echo Staging Auralis files...
 robocopy "%APP_OUT%" "%STAGING%\app" /MIR /XF *.pdb /NFL /NDL /NJH /NJS /nc /ns /np >nul
 if errorlevel 8 exit /b %ERRORLEVEL%
 
 echo Building installer...
 pushd "%INSTALLER%"
-ISCC "MonoAudio.iss"
+ISCC "Auralis.iss"
 set "BUILD_RESULT=%ERRORLEVEL%"
 popd
 exit /b %BUILD_RESULT%

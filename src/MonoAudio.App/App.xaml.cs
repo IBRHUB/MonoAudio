@@ -10,10 +10,10 @@ public partial class App : Application
 {
     private static readonly string StartupLog = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Mono Audio", "startup.log");
+        "Auralis", "startup.log");
     private readonly Microsoft.UI.Dispatching.DispatcherQueue _dispatcher =
         Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
-    private readonly Mutex _appMutex = new(false, @"Local\MonoAudio.App");
+    private readonly Mutex _appMutex = new(false, @"Local\Auralis.App");
     private MainViewModel? _viewModel;
     private BalanceFlyoutWindow? _flyout;
     private EqWindow? _eqWindow;
@@ -37,7 +37,7 @@ public partial class App : Application
             RunUninstallCleanup();
             return;
         }
-        _mainInstance = AppInstance.FindOrRegisterForKey("MonoAudio.Main");
+        _mainInstance = AppInstance.FindOrRegisterForKey("Auralis.Main");
         Log($"AppInstance current={_mainInstance.IsCurrent}");
         if (!_mainInstance.IsCurrent)
         {

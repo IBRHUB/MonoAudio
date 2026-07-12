@@ -22,7 +22,7 @@ public static class BalanceProfile
         var (left, right) = GetChannelGains(balance);
         var lines = new List<string>
         {
-            "# Managed by Mono Audio · Manual edits are overwritten",
+            "# Managed by Auralis · Manual edits are overwritten",
             $"Device: {{{endpointGuid:D}}}"
         };
         if (monoEnabled)
@@ -36,7 +36,7 @@ public static class BalanceProfile
         ]);
         if (eqProfileEnabled && !string.IsNullOrWhiteSpace(eqProfileContent))
         {
-            lines.Add("# Imported EQ profile normalized by Mono Audio");
+            lines.Add("# Imported EQ profile normalized by Auralis");
             lines.AddRange(eqProfileContent.Replace("\r\n", "\n", StringComparison.Ordinal)
                                            .Replace('\r', '\n').Trim().Split('\n'));
         }

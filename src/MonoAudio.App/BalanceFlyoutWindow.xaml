@@ -2,7 +2,7 @@
     x:Class="MonoAudio.App.BalanceFlyoutWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="Mono Audio">
+    Title="Auralis">
     <Border x:Name="ContentRoot"
             Background="{StaticResource MonoSurfaceBrush}"
             BorderBrush="{StaticResource MonoBorderBrush}"
@@ -38,7 +38,7 @@
                         AutomationProperties.Name="Back">
                     <FontIcon Glyph="&#xE72B;" FontSize="14" />
                 </Button>
-                <TextBlock x:Name="PageTitle" Grid.Column="1" Text="Mono Audio"
+                <TextBlock x:Name="PageTitle" Grid.Column="1" Text="Auralis"
                            Style="{StaticResource SubtitleTextBlockStyle}"
                            VerticalAlignment="Center" />
             </Grid>

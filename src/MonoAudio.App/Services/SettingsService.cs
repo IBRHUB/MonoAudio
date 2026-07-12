@@ -11,10 +11,16 @@ public sealed class SettingsService
 
     public SettingsService()
     {
-        string directory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mono Audio");
+        string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        string directory = Path.Combine(localAppData, "Auralis");
         Directory.CreateDirectory(directory);
         _path = Path.Combine(directory, "settings.json");
+        string legacyPath = Path.Combine(localAppData, "Mono Audio", "settings.json");
+        if (!File.Exists(_path) && File.Exists(legacyPath))
+        {
+            try { File.Copy(legacyPath, _path); }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+        }
     }
 
     public async Task<AppSettings> LoadAsync(CancellationToken cancellationToken = default)

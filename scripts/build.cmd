@@ -1,9 +1,9 @@
 @echo off
 setlocal
 set "ROOT=%~dp0.."
-tasklist /FI "IMAGENAME eq MonoAudio.App.exe" | find /I "MonoAudio.App.exe" >nul && taskkill /F /IM "MonoAudio.App.exe" >nul 2>&1
+tasklist /FI "IMAGENAME eq Auralis.exe" | find /I "Auralis.exe" >nul && taskkill /F /IM "Auralis.exe" >nul 2>&1
 if not errorlevel 1 (
-  echo ERROR: Mono Audio is running. Choose Exit from the tray menu, then build again.
+  echo ERROR: Auralis is running. Choose Exit from the tray menu, then build again.
   exit /b 2
 )
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"

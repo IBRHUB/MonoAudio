@@ -1,7 +1,7 @@
-#define AppName "Mono Audio"
+#define AppName "Auralis"
 #define AppVersion "1.0.0"
-#define AppPublisher "Mono Audio"
-#define AppExeName "MonoAudio.App.exe"
+#define AppPublisher "Auralis"
+#define AppExeName "Auralis.exe"
 #define AppSource "staging\app"
 #define EqualizerApoInstaller "EqualizerAPO-x64-1.4.2.exe"
 #define EqualizerApoUrl "https://github.com/IBRHUB/MonoAudio/releases/download/0.1/EqualizerAPO-x64-1.4.2.exe"
@@ -18,7 +18,7 @@ AppPublisher={#AppPublisher}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 OutputDir=output
-OutputBaseFilename=MonoAudio-Setup-{#AppVersion}
+OutputBaseFilename=Auralis-Setup-{#AppVersion}
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
@@ -28,7 +28,7 @@ PrivilegesRequired=admin
 MinVersion=10.0.19041
 DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\{#AppExeName}
-AppMutex=Local\MonoAudio.App
+AppMutex=Local\Auralis.App
 CloseApplications=yes
 RestartApplications=no
 
@@ -117,7 +117,7 @@ begin
     RestartRequired := True;
 
   if not IsEqualizerApoInstalled then
-    MsgBox('Equalizer APO does not appear to be installed yet. You can install it later and open Device Selector from Mono Audio settings.',
+    MsgBox('Equalizer APO does not appear to be installed yet. You can install it later and open Device Selector from Auralis settings.',
       mbInformation, MB_OK);
 end;
 
