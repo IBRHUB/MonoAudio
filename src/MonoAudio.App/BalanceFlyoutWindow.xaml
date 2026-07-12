@@ -56,6 +56,24 @@
 
                     <Border Style="{StaticResource SectionDividerStyle}" Padding="4,12,4,16">
                         <StackPanel Spacing="12">
+                            <ToggleButton x:Name="MonoAudioButton"
+                                          HorizontalAlignment="Stretch"
+                                          HorizontalContentAlignment="Stretch"
+                                          Padding="12,8"
+                                          IsEnabled="{Binding CanControl}"
+                                          IsChecked="{Binding IsMonoEnabled, Mode=OneWay}"
+                                          Click="MonoAudio_Click"
+                                          AutomationProperties.Name="Mono audio">
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Glyph="&#xE767;" FontSize="16" />
+                                    <TextBlock Grid.Column="1" Text="Mono audio"
+                                               FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </Grid>
+                            </ToggleButton>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="7">
                                 <Ellipse Width="6" Height="6" Fill="{StaticResource MonoAccentBrush}" />
                                 <TextBlock Text="{Binding BalanceLabel}" FontWeight="SemiBold" />

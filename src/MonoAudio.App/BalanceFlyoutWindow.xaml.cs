@@ -4,6 +4,7 @@ using Microsoft.UI.Composition;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -17,7 +18,7 @@ namespace MonoAudio.App;
 public sealed partial class BalanceFlyoutWindow : Window
 {
     private const int FlyoutWidth = 372;
-    private const int HomeHeight = 372;
+    private const int HomeHeight = 420;
     private const int DevicesHeight = 456;
     private const int SettingsHeight = 316;
     private static readonly TimeSpan OpenDuration = TimeSpan.FromMilliseconds(180);
@@ -230,6 +231,11 @@ public sealed partial class BalanceFlyoutWindow : Window
     private void Settings_Click(object sender, RoutedEventArgs e) => NavigateTo(FlyoutPage.Settings);
     private void Back_Click(object sender, RoutedEventArgs e) => NavigateTo(FlyoutPage.Home);
     private void ConfigureApo_Click(object sender, RoutedEventArgs e) => ViewModel.OpenDeviceSelector();
+    private async void MonoAudio_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is ToggleButton toggle)
+            await ViewModel.SetMonoEnabledAsync(toggle.IsChecked == true);
+    }
     private async void ProcessingEnabled_Toggled(object sender, RoutedEventArgs e)
     {
         if (ViewModel.IsInitialized && sender is ToggleSwitch toggle)

@@ -1,6 +1,6 @@
 # Mono Audio
 
-Mono Audio is a tray-first Windows 11 balance controller backed by Equalizer APO.
+Mono Audio is a tray-first Windows 11 balance and stereo-to-mono controller backed by Equalizer APO.
 It does not capture audio, install a virtual cable, change the Windows default output,
 or modify endpoint volume controls.
 
@@ -11,6 +11,8 @@ applications -> optional mixer such as SteelSeries Sonar -> Equalizer APO -> fin
 The tray flyout selects the final render endpoint and attenuates only the opposite channel.
 At center both channels are 0 dB. At full right the left channel is -100 dB while the right
 channel remains 0 dB; full left is the inverse. Exit always writes a centered profile.
+The Mono audio toggle averages the left and right inputs and sends the result to both channels,
+so audio present on only one side remains audible from both sides.
 
 ## Requirements
 

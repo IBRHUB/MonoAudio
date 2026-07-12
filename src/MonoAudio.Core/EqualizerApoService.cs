@@ -42,12 +42,12 @@ public sealed class EqualizerApoService
         }
     }
 
-    public void Apply(string endpointId, int balance)
+    public void Apply(string endpointId, int balance, bool monoEnabled = false)
     {
         EqualizerApoStatus status = GetStatus(endpointId);
         if (!status.IsReady) throw new InvalidOperationException(status.Message);
         _config.EnsureInclude();
-        _config.WriteBalance(endpointId, balance);
+        _config.WriteBalance(endpointId, balance, monoEnabled);
     }
 
     public void Reset(string endpointId) => Apply(endpointId, 0);

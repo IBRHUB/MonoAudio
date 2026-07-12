@@ -16,6 +16,11 @@ var right = BalanceProfile.GetChannelGains(50);
 Check(Math.Abs(right.LeftDb + 6.0206) < 0.001 && right.RightDb == 0.0, "right 50");
 var left = BalanceProfile.GetChannelGains(-100);
 Check(left.LeftDb == 0.0 && left.RightDb == BalanceProfile.SilenceDb, "full left");
+string monoProfile = BalanceProfile.Render(endpoint, 0, true);
+Check(monoProfile.Contains("Copy: L=0.5*L+0.5*R R=0.5*L+0.5*R", StringComparison.Ordinal),
+      "mono channel mix");
+Check(!BalanceProfile.Render(endpoint, 0).Contains("Copy:", StringComparison.Ordinal),
+      "stereo omits channel mix");
 
 string directory = Path.Combine(Path.GetTempPath(), $"MonoAudio-Core-{Guid.NewGuid():N}");
 Directory.CreateDirectory(directory);

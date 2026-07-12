@@ -81,6 +81,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     public bool IsProcessingEnabled => _settings.IsProcessingEnabled;
+    public bool IsMonoEnabled => _settings.IsMonoEnabled;
 
     public int Balance
     {
@@ -114,6 +115,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _settings = await _settingsService.LoadAsync(_lifetime.Token);
         OnPropertyChanged(nameof(LaunchAtStartup));
         OnPropertyChanged(nameof(IsProcessingEnabled));
+        OnPropertyChanged(nameof(IsMonoEnabled));
         await RefreshEndpointsAsync();
         _initialized = true;
     }
@@ -180,9 +182,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             if (version != _applyVersion || !CanControl || SelectedEndpoint is null) return;
             try
             {
-                _equalizerApo.Apply(SelectedEndpoint.Id, value);
+                _equalizerApo.Apply(SelectedEndpoint.Id, value, IsMonoEnabled);
                 ClearError();
-                StatusMessage = BalanceLabel;
+                StatusMessage = IsMonoEnabled ? "Mono audio" : BalanceLabel;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
             {
@@ -191,6 +193,39 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             }
         }
         finally { _audioStateGate.Release(); }
+    }
+
+    public async Task SetMonoEnabledAsync(bool enabled)
+    {
+        if (_settings.IsMonoEnabled == enabled) return;
+        int version = Interlocked.Increment(ref _applyVersion);
+        try { await _audioStateGate.WaitAsync(_lifetime.Token); }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { return; }
+        bool changed = false;
+        try
+        {
+            if (version != _applyVersion || !CanControl || SelectedEndpoint is null)
+            {
+                OnPropertyChanged(nameof(IsMonoEnabled));
+                return;
+            }
+            try
+            {
+                _equalizerApo.Apply(SelectedEndpoint.Id, Balance, enabled);
+                _settings.IsMonoEnabled = enabled;
+                changed = true;
+                ClearError();
+                StatusMessage = enabled ? "Mono audio" : BalanceLabel;
+                OnPropertyChanged(nameof(IsMonoEnabled));
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                OnPropertyChanged(nameof(IsMonoEnabled));
+                SetError(exception.Message);
+            }
+        }
+        finally { _audioStateGate.Release(); }
+        if (changed) await SaveAsync();
     }
 
     public void OpenDeviceSelector()
@@ -315,11 +350,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             try
             {
                 if (activationVersion != _activationVersion) return;
-                _equalizerApo.Apply(endpoint.Id, Balance);
+                _equalizerApo.Apply(endpoint.Id, Balance, IsMonoEnabled);
                 _activeEndpointId = endpoint.Id;
                 CanControl = true;
                 ClearError();
-                StatusMessage = "Ready";
+                StatusMessage = IsMonoEnabled ? "Mono audio" : "Ready";
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
             {

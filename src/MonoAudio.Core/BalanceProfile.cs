@@ -15,19 +15,26 @@ public static class BalanceProfile
         return balance > 0 ? (attenuation, 0.0) : (0.0, attenuation);
     }
 
-    public static string Render(string endpointId, int balance)
+    public static string Render(string endpointId, int balance, bool monoEnabled = false)
     {
         Guid endpointGuid = AudioEndpointIdentity.GetEndpointGuid(endpointId);
         var (left, right) = GetChannelGains(balance);
-        return string.Join('\n',
+        var lines = new List<string>
+        {
             "# Managed by Mono Audio. Manual edits are overwritten.",
-            $"Device: {{{endpointGuid:D}}}",
+            $"Device: {{{endpointGuid:D}}}"
+        };
+        if (monoEnabled)
+            lines.Add("Copy: L=0.5*L+0.5*R R=0.5*L+0.5*R");
+        lines.AddRange([
             "Channel: L",
             $"Preamp: {FormatDb(left)} dB",
             "Channel: R",
             $"Preamp: {FormatDb(right)} dB",
             "Channel: all",
-            string.Empty);
+            string.Empty
+        ]);
+        return string.Join('\n', lines);
     }
 
     private static string FormatDb(double value) =>

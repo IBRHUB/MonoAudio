@@ -57,8 +57,10 @@ public partial class App : Application
         Log($"Tray available={_tray.IsAvailable}");
         _tray.CommandInvoked += OnTrayCommand;
         _viewModel.PropertyChanged += (_, _) =>
-            _tray.Update(_viewModel.EndpointName, _viewModel.Balance, _viewModel.IsProcessingEnabled);
-        _tray.Update(_viewModel.EndpointName, _viewModel.Balance, _viewModel.IsProcessingEnabled);
+            _tray.Update(_viewModel.EndpointName, _viewModel.Balance,
+                         _viewModel.IsProcessingEnabled, _viewModel.IsMonoEnabled);
+        _tray.Update(_viewModel.EndpointName, _viewModel.Balance,
+                     _viewModel.IsProcessingEnabled, _viewModel.IsMonoEnabled);
 
         _mainInstance.Activated += (_, _) => _dispatcher.TryEnqueue(ShowFlyout);
         if (!args.Arguments.Contains("--background", StringComparison.OrdinalIgnoreCase)) ShowFlyout();

@@ -27,10 +27,10 @@ public sealed class ManagedConfigFile
         WriteAtomic(RootConfigPath, content + separator + ManagedBlock);
     }
 
-    public void WriteBalance(string endpointId, int balance)
+    public void WriteBalance(string endpointId, int balance, bool monoEnabled = false)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(BalanceConfigPath)!);
-        WriteAtomic(BalanceConfigPath, BalanceProfile.Render(endpointId, balance));
+        WriteAtomic(BalanceConfigPath, BalanceProfile.Render(endpointId, balance, monoEnabled));
     }
 
     public void Cleanup()

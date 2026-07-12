@@ -40,17 +40,19 @@ public sealed unsafe class TrayIconService : IDisposable
     public bool IsAvailable { get; }
     public event EventHandler<TrayCommand>? CommandInvoked;
 
-    public void Update(string endpointName, int balance, bool isProcessingEnabled)
+    public void Update(string endpointName, int balance, bool isProcessingEnabled, bool isMonoEnabled)
     {
         if (!IsAvailable || _disposed) return;
         string tooltip = !isProcessingEnabled
             ? "Mono Audio — Audio processing disabled"
+            : isMonoEnabled
+                ? $"Mono Audio — {endpointName} — Mono"
             : balance == 0
                 ? $"Mono Audio — {endpointName} — Ready"
                 : $"Mono Audio — {endpointName} — {balance:+#;-#;0}%";
         if (tooltip.Length > 120) tooltip = tooltip[..120];
         _ = NativeMethods.UpdateTrayIcon(tooltip,
-                                         isProcessingEnabled && balance != 0 ? 1U : 0U,
+                                         isProcessingEnabled && (isMonoEnabled || balance != 0) ? 1U : 0U,
                                          isProcessingEnabled ? 1U : 0U);
     }
 
