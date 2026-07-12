@@ -65,7 +65,6 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <Border Style="{StaticResource SectionDividerStyle}" Padding="4,12,4,16">
@@ -190,10 +189,6 @@
                             <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="12" />
                         </Grid>
                     </Button>
-
-                    <TextBlock Grid.Row="2" Text="{Binding EngineStatus}" FontSize="12"
-                               Margin="4,10,4,0" Foreground="{StaticResource MonoSecondaryTextBrush}"
-                               TextTrimming="CharacterEllipsis" />
                 </Grid>
 
                 <Grid x:Name="DevicesPage" Visibility="Collapsed" Padding="12,0,12,8">
@@ -257,27 +252,6 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Spacing="2">
-                                <TextBlock Text="Audio processing" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding EngineStatus}" FontSize="12"
-                                           TextTrimming="CharacterEllipsis"
-                                           Foreground="{StaticResource MonoSecondaryTextBrush}" />
-                            </StackPanel>
-                            <ToggleSwitch Grid.Column="1" OffContent="" OnContent=""
-                                          Width="40" MinWidth="0"
-                                          HorizontalAlignment="Right" VerticalAlignment="Center"
-                                          IsOn="{Binding IsProcessingEnabled, Mode=OneWay}"
-                                          Toggled="ProcessingEnabled_Toggled"
-                                          AutomationProperties.Name="Enable audio processing" />
-                        </Grid>
-                    </Border>
-
-                    <Border Grid.Row="2" Style="{StaticResource SectionDividerStyle}" Padding="4,11">
-                        <Grid ColumnSpacing="16" HorizontalAlignment="Stretch">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Spacing="2">
                                 <TextBlock Text="Equalizer APO" FontWeight="SemiBold" />
                                 <TextBlock Text="Choose audio output devices" FontSize="12"
                                            Foreground="{StaticResource MonoSecondaryTextBrush}" />
@@ -289,7 +263,7 @@
                         </Grid>
                     </Border>
 
-                    <Border Grid.Row="3" Padding="4,11">
+                    <Border Grid.Row="2" Padding="4,11">
                         <Grid ColumnSpacing="16" HorizontalAlignment="Stretch">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -308,11 +282,11 @@
                         </Grid>
                     </Border>
 
-                    <TextBlock Grid.Row="4" Text="APP" FontSize="11" FontWeight="SemiBold"
+                    <TextBlock Grid.Row="3" Text="APP" FontSize="11" FontWeight="SemiBold"
                                CharacterSpacing="80" Margin="4,14,4,5"
                                Foreground="{StaticResource MonoSecondaryTextBrush}" />
 
-                    <Border Grid.Row="5" Style="{StaticResource SectionDividerStyle}" Padding="4,11">
+                    <Border Grid.Row="4" Style="{StaticResource SectionDividerStyle}" Padding="4,11">
                         <Grid ColumnSpacing="16" HorizontalAlignment="Stretch">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -331,7 +305,7 @@
                         </Grid>
                     </Border>
 
-                    <Border Grid.Row="6" Padding="4,11">
+                    <Border Grid.Row="5" Padding="4,11">
                         <Grid ColumnSpacing="16" HorizontalAlignment="Stretch">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -358,12 +332,21 @@
 
             <Border Grid.Row="2" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                     BorderThickness="0,1,0,0">
-                <Grid Padding="12,6" ColumnSpacing="6" HorizontalAlignment="Right">
+                <Grid Padding="12,6" ColumnSpacing="6" HorizontalAlignment="Stretch">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <ToggleButton x:Name="AdvancedButton" Width="34" Height="34"
+                    <ToggleButton x:Name="ProcessingButton" Grid.Column="0"
+                                  MinWidth="82" Height="34" MinHeight="0" Padding="12,0"
+                                  CornerRadius="6"
+                                  IsChecked="{Binding IsProcessingEnabled, Mode=OneWay}"
+                                  Content="{Binding ProcessingStateLabel}"
+                                  Click="Processing_Click"
+                                  AutomationProperties.Name="Toggle audio processing" />
+                    <ToggleButton x:Name="AdvancedButton" Grid.Column="2" Width="34" Height="34"
                                   MinWidth="0" MinHeight="0" Padding="0"
                                   Background="Transparent" BorderThickness="0" CornerRadius="6"
                                   HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
@@ -375,7 +358,7 @@
                         </ToolTipService.ToolTip>
                     </ToggleButton>
                     <Button x:Name="SettingsButton" Style="{StaticResource IconButtonStyle}"
-                            Grid.Column="1" HorizontalAlignment="Right" Click="Settings_Click"
+                            Grid.Column="3" HorizontalAlignment="Right" Click="Settings_Click"
                             PointerEntered="IconButton_PointerEntered"
                             PointerExited="IconButton_PointerExited"
                             PointerPressed="IconButton_PointerPressed"

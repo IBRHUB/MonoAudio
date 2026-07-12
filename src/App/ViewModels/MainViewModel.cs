@@ -83,6 +83,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     public bool IsProcessingEnabled => _settings.IsProcessingEnabled;
+    public string ProcessingStateLabel => IsProcessingEnabled ? "Enabled" : "Disabled";
     public bool IsMonoEnabled => _settings.IsMonoEnabled;
     public bool IsAdvancedEnabled => _settings.IsAdvancedEnabled;
     public bool HasEqProfile => CurrentPreferences?.EqProfileContent is { Length: > 0 };
@@ -127,6 +128,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _settings = await _settingsService.LoadAsync(_lifetime.Token);
         OnPropertyChanged(nameof(LaunchAtStartup));
         OnPropertyChanged(nameof(IsProcessingEnabled));
+        OnPropertyChanged(nameof(ProcessingStateLabel));
         OnPropertyChanged(nameof(IsMonoEnabled));
         OnPropertyChanged(nameof(IsAdvancedEnabled));
         RaiseEqProfileProperties();
@@ -163,6 +165,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             }
             ClearError();
             OnPropertyChanged(nameof(IsProcessingEnabled));
+            OnPropertyChanged(nameof(ProcessingStateLabel));
         }
         finally { _audioStateGate.Release(); }
 

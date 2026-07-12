@@ -23,7 +23,7 @@ public sealed partial class BalanceFlyoutWindow : Window
     private const int HomeHeight = 420;
     private const int AdvancedHomeHeight = 592;
     private const int DevicesHeight = 456;
-    private const int SettingsHeight = 500;
+    private const int SettingsHeight = 445;
     private static readonly TimeSpan OpenDuration = TimeSpan.FromMilliseconds(380);
     private static readonly TimeSpan CloseDuration = TimeSpan.FromMilliseconds(300);
     private readonly AppWindow _appWindow;
@@ -403,10 +403,10 @@ public sealed partial class BalanceFlyoutWindow : Window
         if (sender is ToggleButton toggle)
             await ViewModel.SetMonoEnabledAsync(toggle.IsChecked == true);
     }
-    private async void ProcessingEnabled_Toggled(object sender, RoutedEventArgs e)
+    private async void Processing_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.IsInitialized && sender is ToggleSwitch toggle)
-            await ViewModel.SetProcessingEnabledAsync(toggle.IsOn);
+        if (ViewModel.IsInitialized && sender is ToggleButton toggle)
+            await ViewModel.SetProcessingEnabledAsync(toggle.IsChecked == true);
     }
     private async void Left_Click(object sender, RoutedEventArgs e)
     {
