@@ -40,7 +40,8 @@ enum MonoAudioTrayCommand : std::uint32_t {
     MonoAudioTray_Open = 1,
     MonoAudioTray_CenterBalance = 2,
     MonoAudioTray_Settings = 3,
-    MonoAudioTray_Exit = 4
+    MonoAudioTray_Exit = 4,
+    MonoAudioTray_ToggleProcessing = 5
 };
 using MonoAudioTrayCommandCallback = void(__stdcall*)(MonoAudioTrayCommand, void*);
 
@@ -49,5 +50,5 @@ MONOAUDIO_API void __stdcall MonoAudio_Shutdown() noexcept;
 MONOAUDIO_API HRESULT __stdcall MonoAudio_EnumerateRenderEndpoints(MonoAudioEndpointInfo**, std::uint32_t*) noexcept;
 MONOAUDIO_API void __stdcall MonoAudio_FreeEndpointInfos(MonoAudioEndpointInfo*, std::uint32_t) noexcept;
 MONOAUDIO_API HRESULT __stdcall MonoAudio_CreateTrayIcon(const wchar_t*, MonoAudioTrayCommandCallback, void*) noexcept;
-MONOAUDIO_API HRESULT __stdcall MonoAudio_UpdateTrayIcon(const wchar_t*, std::uint32_t) noexcept;
+MONOAUDIO_API HRESULT __stdcall MonoAudio_UpdateTrayIcon(const wchar_t*, std::uint32_t, std::uint32_t) noexcept;
 MONOAUDIO_API void __stdcall MonoAudio_DestroyTrayIcon() noexcept;

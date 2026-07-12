@@ -97,7 +97,7 @@ internal static partial class NativeMethods
 
     [LibraryImport(LibraryName, EntryPoint = "MonoAudio_UpdateTrayIcon", StringMarshalling = StringMarshalling.Utf16)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]
-    internal static partial int UpdateTrayIcon(string tooltip, uint active);
+    internal static partial int UpdateTrayIcon(string tooltip, uint active, uint enabled);
 
     [LibraryImport(LibraryName, EntryPoint = "MonoAudio_DestroyTrayIcon")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]

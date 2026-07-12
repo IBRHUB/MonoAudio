@@ -33,10 +33,11 @@ public:
         return AddIcon();
     }
 
-    HRESULT Update(const wchar_t* tooltip, bool active) noexcept {
-        active_ = active;
+    HRESULT Update(const wchar_t* tooltip, bool active, bool enabled) noexcept {
+        if (active_ != active || enabled_ != enabled) SetIcon(active, enabled);
         tooltip_ = tooltip ? tooltip : L"Mono Audio";
-        NOTIFYICONDATAW data = Data(NIF_TIP);
+        NOTIFYICONDATAW data = Data(NIF_TIP | NIF_ICON);
+        data.hIcon = icon_;
         StringCchCopyW(data.szTip, ARRAYSIZE(data.szTip), tooltip_.c_str());
         return Shell_NotifyIconW(NIM_MODIFY, &data) ? S_OK : HRESULT_FROM_WIN32(GetLastError());
     }
@@ -47,6 +48,10 @@ public:
         Shell_NotifyIconW(NIM_DELETE, &data);
         DestroyWindow(window_);
         window_ = nullptr;
+        if (icon_) {
+            DestroyIcon(icon_);
+            icon_ = nullptr;
+        }
     }
 
 private:
@@ -60,9 +65,11 @@ private:
     }
 
     HRESULT AddIcon() noexcept {
+        SetIcon(active_, enabled_);
+        if (!icon_) return E_OUTOFMEMORY;
         auto data = Data(NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP);
         data.uCallbackMessage = kTrayMessage;
-        data.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
+        data.hIcon = icon_;
         StringCchCopyW(data.szTip, ARRAYSIZE(data.szTip), tooltip_.c_str());
         if (!Shell_NotifyIconW(NIM_ADD, &data)) return HRESULT_FROM_WIN32(GetLastError());
         data.uVersion = NOTIFYICON_VERSION_4;
@@ -79,8 +86,10 @@ private:
         if (!menu) return;
         AppendMenuW(menu, MF_STRING, MonoAudioTray_Open, L"Open Mono Audio");
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(menu, MF_STRING | (active_ ? 0 : MF_GRAYED),
+        AppendMenuW(menu, MF_STRING | (enabled_ ? 0 : MF_GRAYED),
                     MonoAudioTray_CenterBalance, L"Center balance");
+        AppendMenuW(menu, MF_STRING, MonoAudioTray_ToggleProcessing,
+                    enabled_ ? L"Disable audio processing" : L"Enable audio processing");
         AppendMenuW(menu, MF_STRING, MonoAudioTray_Settings, L"Settings");
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(menu, MF_STRING, MonoAudioTray_Exit, L"Exit");
@@ -90,8 +99,83 @@ private:
         const UINT command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
                                             point.x, point.y, 0, window_, nullptr);
         DestroyMenu(menu);
-        if (command >= MonoAudioTray_Open && command <= MonoAudioTray_Exit)
+        if (command >= MonoAudioTray_Open && command <= MonoAudioTray_ToggleProcessing)
             Notify(static_cast<MonoAudioTrayCommand>(command));
+    }
+
+    void SetIcon(bool active, bool enabled) noexcept {
+        if (icon_) {
+            DestroyIcon(icon_);
+            icon_ = nullptr;
+        }
+        active_ = active;
+        enabled_ = enabled;
+        icon_ = CreateStatusIcon(active, enabled);
+    }
+
+    static HICON CreateStatusIcon(bool active, bool enabled) noexcept {
+        constexpr int size = 32;
+        HDC screen = GetDC(nullptr);
+        if (!screen) return nullptr;
+        HDC colorDc = CreateCompatibleDC(screen);
+        HDC maskDc = CreateCompatibleDC(screen);
+        HBITMAP color = CreateCompatibleBitmap(screen, size, size);
+        HBITMAP mask = CreateBitmap(size, size, 1, 1, nullptr);
+        ReleaseDC(nullptr, screen);
+        if (!colorDc || !maskDc || !color || !mask) {
+            if (colorDc) DeleteDC(colorDc);
+            if (maskDc) DeleteDC(maskDc);
+            if (color) DeleteObject(color);
+            if (mask) DeleteObject(mask);
+            return nullptr;
+        }
+
+        HGDIOBJ previousColor = SelectObject(colorDc, color);
+        HGDIOBJ previousMask = SelectObject(maskDc, mask);
+        PatBlt(colorDc, 0, 0, size, size, BLACKNESS);
+        PatBlt(maskDc, 0, 0, size, size, WHITENESS);
+        const wchar_t glyph[] = {static_cast<wchar_t>(enabled ? 0xE767 : 0xE74F), L'\0'};
+        HFONT font = CreateFontW(-24, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+                                 DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                                 ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe Fluent Icons");
+        if (!font) {
+            SelectObject(colorDc, previousColor);
+            SelectObject(maskDc, previousMask);
+            DeleteObject(color);
+            DeleteObject(mask);
+            DeleteDC(colorDc);
+            DeleteDC(maskDc);
+            return nullptr;
+        }
+
+        const auto drawGlyph = [font, &glyph](HDC dc, COLORREF colorValue) noexcept {
+            HGDIOBJ previousFont = SelectObject(dc, font);
+            SetBkMode(dc, TRANSPARENT);
+            SetTextColor(dc, colorValue);
+            RECT bounds{0, 0, size, size};
+            DrawTextW(dc, glyph, 1, &bounds,
+                      DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+            SelectObject(dc, previousFont);
+        };
+        const COLORREF iconColor = !enabled ? RGB(86, 86, 87)
+                                            : active ? RGB(1, 156, 254)
+                                                     : RGB(229, 229, 229);
+        drawGlyph(colorDc, iconColor);
+        drawGlyph(maskDc, RGB(0, 0, 0));
+        DeleteObject(font);
+        SelectObject(colorDc, previousColor);
+        SelectObject(maskDc, previousMask);
+
+        ICONINFO info{};
+        info.fIcon = TRUE;
+        info.hbmColor = color;
+        info.hbmMask = mask;
+        HICON result = CreateIconIndirect(&info);
+        DeleteObject(color);
+        DeleteObject(mask);
+        DeleteDC(colorDc);
+        DeleteDC(maskDc);
+        return result;
     }
 
     static LRESULT CALLBACK WindowProcedure(HWND window, UINT message, WPARAM wParam, LPARAM lParam) noexcept {
@@ -124,6 +208,8 @@ private:
     void* context_{};
     UINT taskbarCreated_{};
     bool active_{};
+    bool enabled_{true};
+    HICON icon_{};
     std::wstring tooltip_{L"Mono Audio"};
 };
 
@@ -144,10 +230,11 @@ HRESULT __stdcall MonoAudio_CreateTrayIcon(const wchar_t* tooltip,
     return S_OK;
 }
 
-HRESULT __stdcall MonoAudio_UpdateTrayIcon(const wchar_t* tooltip, std::uint32_t active) noexcept {
+HRESULT __stdcall MonoAudio_UpdateTrayIcon(const wchar_t* tooltip, std::uint32_t active,
+                                           std::uint32_t enabled) noexcept {
     std::scoped_lock lock(trayMutex);
-    return trayIcon ? trayIcon->Update(tooltip, active != 0)
-                    : CO_E_NOTINITIALIZED;
+    if (!trayIcon) return CO_E_NOTINITIALIZED;
+    return trayIcon->Update(tooltip, active != 0, enabled != 0);
 }
 
 void __stdcall MonoAudio_DestroyTrayIcon() noexcept {

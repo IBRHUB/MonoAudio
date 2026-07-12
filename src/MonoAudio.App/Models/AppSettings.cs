@@ -4,6 +4,7 @@ public sealed class AppSettings
 {
     public int SchemaVersion { get; set; } = 2;
     public bool LaunchAtStartup { get; set; }
+    public bool IsProcessingEnabled { get; set; } = true;
     public string? SelectedEndpointId { get; set; }
     public Dictionary<string, EndpointPreferences> EndpointPreferences { get; set; } = [];
 }

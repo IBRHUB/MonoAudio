@@ -5,7 +5,14 @@ using MonoAudio.App.Interop;
 
 namespace MonoAudio.App.Services;
 
-public enum TrayCommand : uint { Open = 1, CenterBalance = 2, Settings = 3, Exit = 4 }
+public enum TrayCommand : uint
+{
+    Open = 1,
+    CenterBalance = 2,
+    Settings = 3,
+    Exit = 4,
+    ToggleProcessing = 5
+}
 
 public sealed unsafe class TrayIconService : IDisposable
 {
@@ -33,12 +40,18 @@ public sealed unsafe class TrayIconService : IDisposable
     public bool IsAvailable { get; }
     public event EventHandler<TrayCommand>? CommandInvoked;
 
-    public void Update(string endpointName, int balance)
+    public void Update(string endpointName, int balance, bool isProcessingEnabled)
     {
         if (!IsAvailable || _disposed) return;
-        string tooltip = $"Mono Audio — {endpointName} — {balance:+#;-#;0}%";
+        string tooltip = !isProcessingEnabled
+            ? "Mono Audio — Audio processing disabled"
+            : balance == 0
+                ? $"Mono Audio — {endpointName} — Ready"
+                : $"Mono Audio — {endpointName} — {balance:+#;-#;0}%";
         if (tooltip.Length > 120) tooltip = tooltip[..120];
-        _ = NativeMethods.UpdateTrayIcon(tooltip, balance == 0 ? 0U : 1U);
+        _ = NativeMethods.UpdateTrayIcon(tooltip,
+                                         isProcessingEnabled && balance != 0 ? 1U : 0U,
+                                         isProcessingEnabled ? 1U : 0U);
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]

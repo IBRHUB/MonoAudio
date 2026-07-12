@@ -80,6 +80,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    public bool IsProcessingEnabled => _settings.IsProcessingEnabled;
+
     public int Balance
     {
         get => _balance;
@@ -111,8 +113,45 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         _settings = await _settingsService.LoadAsync(_lifetime.Token);
         OnPropertyChanged(nameof(LaunchAtStartup));
+        OnPropertyChanged(nameof(IsProcessingEnabled));
         await RefreshEndpointsAsync();
         _initialized = true;
+    }
+
+    public async Task SetProcessingEnabledAsync(bool enabled)
+    {
+        if (_settings.IsProcessingEnabled == enabled) return;
+
+        Interlocked.Increment(ref _applyVersion);
+        Interlocked.Increment(ref _activationVersion);
+        try { await _audioStateGate.WaitAsync(_lifetime.Token); }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { return; }
+        try
+        {
+            _settings.IsProcessingEnabled = enabled;
+            if (!enabled)
+            {
+                if (_activeEndpointId is not null)
+                {
+                    try { _equalizerApo.Reset(_activeEndpointId); }
+                    catch (Exception) { }
+                }
+                _activeEndpointId = null;
+                CanControl = false;
+                EngineStatus = "Audio processing is turned off";
+                StatusMessage = "Disabled";
+            }
+            else
+            {
+                StatusMessage = "Enabling audio processing…";
+            }
+            ClearError();
+            OnPropertyChanged(nameof(IsProcessingEnabled));
+        }
+        finally { _audioStateGate.Release(); }
+
+        await SaveAsync();
+        if (enabled) await ActivateSelectedEndpointAsync();
     }
 
     public async Task RequestBalanceAsync(int value, bool immediate = false)
@@ -244,6 +283,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         try
         {
             if (activationVersion != _activationVersion) return;
+            if (!IsProcessingEnabled)
+            {
+                EngineStatus = "Audio processing is turned off";
+                StatusMessage = "Disabled";
+                return;
+            }
             if (SelectedEndpoint is null)
             {
                 EngineStatus = "No output selected";

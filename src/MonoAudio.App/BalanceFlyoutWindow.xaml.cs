@@ -19,7 +19,7 @@ public sealed partial class BalanceFlyoutWindow : Window
     private const int FlyoutWidth = 372;
     private const int HomeHeight = 372;
     private const int DevicesHeight = 456;
-    private const int SettingsHeight = 430;
+    private const int SettingsHeight = 316;
     private static readonly TimeSpan OpenDuration = TimeSpan.FromMilliseconds(180);
     private static readonly TimeSpan CloseDuration = TimeSpan.FromMilliseconds(140);
     private readonly AppWindow _appWindow;
@@ -34,7 +34,9 @@ public sealed partial class BalanceFlyoutWindow : Window
     {
         ViewModel = viewModel;
         InitializeComponent();
-        ((FrameworkElement)Content).DataContext = viewModel;
+        var root = (FrameworkElement)Content;
+        root.RequestedTheme = ElementTheme.Dark;
+        root.DataContext = viewModel;
         ElementCompositionPreview.SetIsTranslationEnabled(ContentRoot, true);
         _windowHandle = WindowNative.GetWindowHandle(this);
         var id = Win32Interop.GetWindowIdFromWindow(_windowHandle);
@@ -153,6 +155,7 @@ public sealed partial class BalanceFlyoutWindow : Window
         SettingsPage.Visibility = page == FlyoutPage.Settings ? Visibility.Visible : Visibility.Collapsed;
         BackButton.Visibility = page == FlyoutPage.Home ? Visibility.Collapsed : Visibility.Visible;
         SettingsButton.Visibility = page == FlyoutPage.Settings ? Visibility.Collapsed : Visibility.Visible;
+        FooterRow.Height = new GridLength(page == FlyoutPage.Settings ? 0 : 49);
         PageTitle.Text = page switch
         {
             FlyoutPage.Devices => "Sound output",
@@ -162,12 +165,8 @@ public sealed partial class BalanceFlyoutWindow : Window
         if (_state != FlyoutState.Hidden)
         {
             MoveToCurrentWorkArea();
-            AnimatePage(page switch
-            {
-                FlyoutPage.Devices => DevicesPage,
-                FlyoutPage.Settings => SettingsPage,
-                _ => HomePage
-            });
+            PageTransitionStoryboard.Stop();
+            PageTransitionStoryboard.Begin();
         }
     }
 
@@ -177,17 +176,6 @@ public sealed partial class BalanceFlyoutWindow : Window
         FlyoutPage.Settings => SettingsHeight,
         _ => HomeHeight
     };
-
-    private static void AnimatePage(UIElement page)
-    {
-        Microsoft.UI.Composition.Visual visual = ElementCompositionPreview.GetElementVisual(page);
-        Compositor compositor = visual.Compositor;
-        visual.Opacity = 0;
-        ScalarKeyFrameAnimation opacity = compositor.CreateScalarKeyFrameAnimation();
-        opacity.Duration = TimeSpan.FromMilliseconds(120);
-        opacity.InsertKeyFrame(1, 1);
-        visual.StartAnimation("Opacity", opacity);
-    }
 
     private void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
@@ -211,9 +199,17 @@ public sealed partial class BalanceFlyoutWindow : Window
 
     private async void BalanceSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
     {
+        UpdatePresetButtons(e.NewValue);
         if (ViewModel.IsInitialized && BalanceSlider.IsEnabled &&
             Math.Abs(e.NewValue - ViewModel.BalanceValue) >= 1)
             await ViewModel.RequestBalanceAsync((int)Math.Round(e.NewValue));
+    }
+
+    private void UpdatePresetButtons(double value)
+    {
+        LeftPresetButton.IsChecked = Math.Abs(value + 100) < 0.5;
+        CenterPresetButton.IsChecked = Math.Abs(value) < 0.5;
+        RightPresetButton.IsChecked = Math.Abs(value - 100) < 0.5;
     }
 
     private async void BalanceSlider_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
@@ -234,12 +230,26 @@ public sealed partial class BalanceFlyoutWindow : Window
     private void Settings_Click(object sender, RoutedEventArgs e) => NavigateTo(FlyoutPage.Settings);
     private void Back_Click(object sender, RoutedEventArgs e) => NavigateTo(FlyoutPage.Home);
     private void ConfigureApo_Click(object sender, RoutedEventArgs e) => ViewModel.OpenDeviceSelector();
-    private async void Left_Click(object sender, RoutedEventArgs e) =>
+    private async void ProcessingEnabled_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.IsInitialized && sender is ToggleSwitch toggle)
+            await ViewModel.SetProcessingEnabledAsync(toggle.IsOn);
+    }
+    private async void Left_Click(object sender, RoutedEventArgs e)
+    {
         await ViewModel.RequestBalanceAsync(-100, true);
-    private async void Center_Click(object sender, RoutedEventArgs e) =>
+        UpdatePresetButtons(-100);
+    }
+    private async void Center_Click(object sender, RoutedEventArgs e)
+    {
         await ViewModel.RequestBalanceAsync(0, true);
-    private async void Right_Click(object sender, RoutedEventArgs e) =>
+        UpdatePresetButtons(0);
+    }
+    private async void Right_Click(object sender, RoutedEventArgs e)
+    {
         await ViewModel.RequestBalanceAsync(100, true);
+        UpdatePresetButtons(100);
+    }
     private async void Reset_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.RequestBalanceAsync(0, true);
 

@@ -57,8 +57,8 @@ public partial class App : Application
         Log($"Tray available={_tray.IsAvailable}");
         _tray.CommandInvoked += OnTrayCommand;
         _viewModel.PropertyChanged += (_, _) =>
-            _tray.Update(_viewModel.EndpointName, _viewModel.Balance);
-        _tray.Update(_viewModel.EndpointName, _viewModel.Balance);
+            _tray.Update(_viewModel.EndpointName, _viewModel.Balance, _viewModel.IsProcessingEnabled);
+        _tray.Update(_viewModel.EndpointName, _viewModel.Balance, _viewModel.IsProcessingEnabled);
 
         _mainInstance.Activated += (_, _) => _dispatcher.TryEnqueue(ShowFlyout);
         if (!args.Arguments.Contains("--background", StringComparison.OrdinalIgnoreCase)) ShowFlyout();
@@ -86,6 +86,9 @@ public partial class App : Application
             case TrayCommand.Open: _flyout?.ToggleFlyout(); break;
             case TrayCommand.Settings: ShowSettings(); break;
             case TrayCommand.CenterBalance: await _viewModel.RequestBalanceAsync(0, true); break;
+            case TrayCommand.ToggleProcessing:
+                await _viewModel.SetProcessingEnabledAsync(!_viewModel.IsProcessingEnabled);
+                break;
             case TrayCommand.Exit:
                 await _viewModel.ResetAppliedStateForExitAsync();
                 _flyout?.ForceClose();
