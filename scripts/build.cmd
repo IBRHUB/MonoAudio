@@ -1,7 +1,7 @@
 @echo off
 setlocal
 set "ROOT=%~dp0.."
-tasklist /FI "IMAGENAME eq MonoAudio.App.exe" 2>nul | find /I "MonoAudio.App.exe" >nul
+tasklist /FI "IMAGENAME eq MonoAudio.App.exe" | find /I "MonoAudio.App.exe" >nul && taskkill /F /IM "MonoAudio.App.exe" >nul 2>&1
 if not errorlevel 1 (
   echo ERROR: Mono Audio is running. Choose Exit from the tray menu, then build again.
   exit /b 2
@@ -16,5 +16,6 @@ if not defined MSBUILD (
 if errorlevel 1 exit /b %ERRORLEVEL%
 dotnet build "%ROOT%\tests\MonoAudio.Core.Tests\MonoAudio.Core.Tests.csproj" -c Release
 if errorlevel 1 exit /b %ERRORLEVEL%
-dotnet build "%ROOT%\src\MonoAudio.App\MonoAudio.App.csproj" -c Release -p:Platform=x64
+rem Keep the development build self-contained so it can run without the Windows App Runtime installer.
+dotnet build "%ROOT%\src\MonoAudio.App\MonoAudio.App.csproj" -c Release -p:Platform=x64 -p:WindowsAppSDKSelfContained=true
 exit /b %ERRORLEVEL%

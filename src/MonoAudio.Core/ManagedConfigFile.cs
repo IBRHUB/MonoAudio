@@ -14,6 +14,7 @@ public sealed class ManagedConfigFile
 
     public string RootConfigPath => Path.Combine(_configDirectory, "config.txt");
     public string BalanceConfigPath => Path.Combine(_configDirectory, "MonoAudio", "balance.txt");
+    public string EqProfileConfigPath => Path.Combine(_configDirectory, "MonoAudio", "eq-profile.txt");
     private static string ManagedBlock =>
         string.Join(Environment.NewLine, BeginMarker, IncludeLine, EndMarker, string.Empty);
 
@@ -27,11 +28,19 @@ public sealed class ManagedConfigFile
         WriteAtomic(RootConfigPath, content + separator + ManagedBlock);
     }
 
-    public void WriteBalance(string endpointId, int balance, bool monoEnabled = false)
+    public void WriteState(string endpointId, int balance, bool monoEnabled = false,
+                           string? eqProfileContent = null, bool eqProfileEnabled = false)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(BalanceConfigPath)!);
-        WriteAtomic(BalanceConfigPath, BalanceProfile.Render(endpointId, balance, monoEnabled));
+        // Older builds wrote a second included file. Keep cleanup here so upgrading also
+        // removes that stale file; the validated commands now live directly in balance.txt.
+        if (File.Exists(EqProfileConfigPath)) File.Delete(EqProfileConfigPath);
+        WriteAtomic(BalanceConfigPath, BalanceProfile.Render(
+            endpointId, balance, monoEnabled, eqProfileContent, eqProfileEnabled));
     }
+
+    public void WriteBalance(string endpointId, int balance, bool monoEnabled = false) =>
+        WriteState(endpointId, balance, monoEnabled);
 
     public void Cleanup()
     {
@@ -44,6 +53,7 @@ public sealed class ManagedConfigFile
         }
 
         if (File.Exists(BalanceConfigPath)) File.Delete(BalanceConfigPath);
+        if (File.Exists(EqProfileConfigPath)) File.Delete(EqProfileConfigPath);
         string? ownedDirectory = Path.GetDirectoryName(BalanceConfigPath);
         if (ownedDirectory is not null && Directory.Exists(ownedDirectory) &&
             !Directory.EnumerateFileSystemEntries(ownedDirectory).Any())

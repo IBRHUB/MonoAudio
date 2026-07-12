@@ -15,7 +15,8 @@ public static class BalanceProfile
         return balance > 0 ? (attenuation, 0.0) : (0.0, attenuation);
     }
 
-    public static string Render(string endpointId, int balance, bool monoEnabled = false)
+    public static string Render(string endpointId, int balance, bool monoEnabled = false,
+                                string? eqProfileContent = null, bool eqProfileEnabled = false)
     {
         Guid endpointGuid = AudioEndpointIdentity.GetEndpointGuid(endpointId);
         var (left, right) = GetChannelGains(balance);
@@ -31,9 +32,15 @@ public static class BalanceProfile
             $"Preamp: {FormatDb(left)} dB",
             "Channel: R",
             $"Preamp: {FormatDb(right)} dB",
-            "Channel: all",
-            string.Empty
+            "Channel: all"
         ]);
+        if (eqProfileEnabled && !string.IsNullOrWhiteSpace(eqProfileContent))
+        {
+            lines.Add("# Imported EQ profile normalized by Mono Audio.");
+            lines.AddRange(eqProfileContent.Replace("\r\n", "\n", StringComparison.Ordinal)
+                                           .Replace('\r', '\n').Trim().Split('\n'));
+        }
+        lines.Add(string.Empty);
         return string.Join('\n', lines);
     }
 

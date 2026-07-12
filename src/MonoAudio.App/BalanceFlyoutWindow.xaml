@@ -180,6 +180,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <Border Style="{StaticResource SectionDividerStyle}" Padding="4,14">
@@ -195,6 +196,7 @@
                                            Foreground="{StaticResource MonoSecondaryTextBrush}" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" OffContent="" OnContent=""
+                                          Width="40" MinWidth="0"
                                           HorizontalAlignment="Right" VerticalAlignment="Center"
                                           IsOn="{Binding IsProcessingEnabled, Mode=OneWay}"
                                           Toggled="ProcessingEnabled_Toggled"
@@ -215,7 +217,39 @@
                         </Grid>
                     </Border>
 
-                    <Border Grid.Row="2" Style="{StaticResource SectionDividerStyle}" Padding="4,14">
+                    <Border Grid.Row="2" Style="{StaticResource SectionDividerStyle}" Padding="4,12">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnSpacing="16" HorizontalAlignment="Stretch">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="EQ profile" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding EqProfileName}" FontSize="12"
+                                               TextTrimming="CharacterEllipsis"
+                                               Foreground="{StaticResource MonoSecondaryTextBrush}" />
+                                    <TextBlock Text="{Binding EqProfileSummary}" FontSize="11"
+                                               TextTrimming="CharacterEllipsis"
+                                               Foreground="{StaticResource MonoSecondaryTextBrush}" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" OffContent="" OnContent=""
+                                              Width="40" MinWidth="0"
+                                              HorizontalAlignment="Right" VerticalAlignment="Center"
+                                              IsEnabled="{Binding HasEqProfile}"
+                                              IsOn="{Binding IsEqProfileEnabled, Mode=OneWay}"
+                                              Toggled="EqProfile_Toggled"
+                                              AutomationProperties.Name="Enable imported EQ profile" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                                <Button Content="Remove" MinWidth="80" IsEnabled="{Binding HasEqProfile}"
+                                        Click="RemoveEqProfile_Click" />
+                                <Button Content="Import" MinWidth="88" Click="ImportEqProfile_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="3" Style="{StaticResource SectionDividerStyle}" Padding="4,14">
                         <Grid ColumnSpacing="16" HorizontalAlignment="Stretch">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -224,13 +258,14 @@
                             <TextBlock Text="Launch at startup" FontWeight="SemiBold"
                                        VerticalAlignment="Center" />
                             <ToggleSwitch Grid.Column="1" OffContent="" OnContent=""
+                                          Width="40" MinWidth="0"
                                           HorizontalAlignment="Right" VerticalAlignment="Center"
                                           IsOn="{Binding LaunchAtStartup, Mode=TwoWay}"
                                           AutomationProperties.Name="Launch at startup" />
                         </Grid>
                     </Border>
 
-                    <Border Grid.Row="3" Padding="4,12">
+                    <Border Grid.Row="4" Padding="4,12">
                         <Grid ColumnSpacing="16" HorizontalAlignment="Stretch">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />

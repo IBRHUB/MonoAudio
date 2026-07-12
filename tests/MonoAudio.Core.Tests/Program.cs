@@ -22,6 +22,31 @@ Check(monoProfile.Contains("Copy: L=0.5*L+0.5*R R=0.5*L+0.5*R", StringComparison
 Check(!BalanceProfile.Render(endpoint, 0).Contains("Copy:", StringComparison.Ordinal),
       "stereo omits channel mix");
 
+const string squiglinkProfile = """
+    Preamp: -4.7 dB
+    Filter 1: ON PK Fc 190 Hz Gain -4.7 dB Q 0.700
+    Filter 2: ON PK Fc 830 Hz Gain 1.0 dB Q 2.000
+    Filter 3: ON PK Fc 1800 Hz Gain -2.2 dB Q 1.200
+    Filter 4: ON PK Fc 3200 Hz Gain 2.0 dB Q 2.000
+    Filter 5: ON PK Fc 5100 Hz Gain 4.1 dB Q 0.700
+    Filter 6: ON PK Fc 6900 Hz Gain 3.8 dB Q 2.000
+    Filter 7: ON PK Fc 9300 Hz Gain 3.5 dB Q 1.600
+    Filter 8: ON PK Fc 15000 Hz Gain -11.0 dB Q 0.500
+    Filter 9: OFF PK Fc 0 Hz Gain 0.0 dB Q 0.000
+    Filter 10: OFF PK Fc 0 Hz Gain 0.0 dB Q 0.000
+    """;
+EqualizerApoProfile parsedProfile = EqualizerApoProfile.Parse(squiglinkProfile);
+Check(parsedProfile.PreampDb == -4.7, "profile preamp");
+Check(parsedProfile.Filters.Count == 8, "disabled profile filters omitted");
+Check(parsedProfile.Render().Contains("Filter 8: ON PK Fc 15000 Hz Gain -11 dB Q 0.5",
+                                      StringComparison.Ordinal), "normalized profile output");
+try
+{
+    EqualizerApoProfile.Parse("Include: unsafe.txt\nFilter 1: ON PK Fc 100 Hz Gain 1 dB Q 1");
+    Check(false, "unsafe profile command rejected");
+}
+catch (FormatException) { Check(true, "unsafe profile command rejected"); }
+
 string directory = Path.Combine(Path.GetTempPath(), $"MonoAudio-Core-{Guid.NewGuid():N}");
 Directory.CreateDirectory(directory);
 try
@@ -38,11 +63,23 @@ try
     Check(profile.Contains("Device: {c82e083c-0464-480d-a7a7-0ab6655a8a81}", StringComparison.Ordinal), "device scope");
     Check(profile.Contains("Preamp: -6.021 dB", StringComparison.Ordinal), "gain output");
 
+    config.WriteState(endpoint, 0, false, parsedProfile.Render(), true);
+    profile = File.ReadAllText(config.BalanceConfigPath);
+    Check(profile.Contains("Preamp: -4.7 dB", StringComparison.Ordinal) &&
+          profile.Contains("Filter 8: ON PK Fc 15000 Hz Gain -11 dB Q 0.5", StringComparison.Ordinal),
+          "enabled EQ profile is normalized inline");
+    Check(!profile.Contains("Include:", StringComparison.Ordinal), "EQ profile does not use a nested include");
+    Check(!File.Exists(config.EqProfileConfigPath), "legacy EQ profile file removed");
+    config.WriteState(endpoint, 0, false, parsedProfile.Render(), false);
+    Check(!File.ReadAllText(config.BalanceConfigPath).Contains("Preamp: -4.7 dB", StringComparison.Ordinal),
+          "disabled EQ profile omitted");
+
     config.Cleanup();
     root = File.ReadAllText(config.RootConfigPath);
     Check(!root.Contains(ManagedConfigFile.BeginMarker, StringComparison.Ordinal), "cleanup include block");
     Check(root.Contains("Preamp: -1 dB", StringComparison.Ordinal), "cleanup preserves config");
     Check(!File.Exists(config.BalanceConfigPath), "cleanup balance profile");
+    Check(!File.Exists(config.EqProfileConfigPath), "cleanup EQ profile");
 
     File.AppendAllText(config.RootConfigPath, ManagedConfigFile.BeginMarker + Environment.NewLine + "broken");
     config.EnsureInclude();

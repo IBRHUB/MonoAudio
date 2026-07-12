@@ -21,7 +21,15 @@ so audio present on only one side remains audible from both sides.
 - .NET 10 and Visual Studio 2022 C++ Build Tools for development
 
 Mono Audio preserves the user's existing `config.txt`. It appends one marked include block
-and owns only `config\MonoAudio\balance.txt`.
+and owns only the files under `config\MonoAudio`.
+
+## Import a Squiglink EQ profile
+
+Export the parametric EQ from Squiglink in Equalizer APO format, then open **Settings > EQ profile > Import**
+and select the downloaded `.txt` file. Mono Audio treats that file only as import data: it validates and
+normalizes the preamp and active parametric filters, then writes compatible Equalizer APO commands directly
+into its managed configuration. Profiles are stored per output device and can be enabled, disabled, replaced,
+or removed without disabling balance or mono processing.
 
 ## Build and test
 

@@ -82,6 +82,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public bool IsProcessingEnabled => _settings.IsProcessingEnabled;
     public bool IsMonoEnabled => _settings.IsMonoEnabled;
+    public bool HasEqProfile => CurrentPreferences?.EqProfileContent is { Length: > 0 };
+    public bool IsEqProfileEnabled => HasEqProfile && CurrentPreferences?.IsEqProfileEnabled == true;
+    public string EqProfileName => CurrentPreferences?.EqProfileName ?? "No EQ profile imported";
+    public string EqProfileSummary => CurrentPreferences?.EqProfileSummary ?? "Import a Squiglink Equalizer APO file";
 
     public int Balance
     {
@@ -116,6 +120,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         OnPropertyChanged(nameof(LaunchAtStartup));
         OnPropertyChanged(nameof(IsProcessingEnabled));
         OnPropertyChanged(nameof(IsMonoEnabled));
+        RaiseEqProfileProperties();
         await RefreshEndpointsAsync();
         _initialized = true;
     }
@@ -182,7 +187,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             if (version != _applyVersion || !CanControl || SelectedEndpoint is null) return;
             try
             {
-                _equalizerApo.Apply(SelectedEndpoint.Id, value, IsMonoEnabled);
+                ApplySelectedState(value, IsMonoEnabled);
                 ClearError();
                 StatusMessage = IsMonoEnabled ? "Mono audio" : BalanceLabel;
             }
@@ -211,7 +216,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             }
             try
             {
-                _equalizerApo.Apply(SelectedEndpoint.Id, Balance, enabled);
+                ApplySelectedState(Balance, enabled);
                 _settings.IsMonoEnabled = enabled;
                 changed = true;
                 ClearError();
@@ -228,6 +233,92 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         if (changed) await SaveAsync();
     }
 
+    public async Task ImportEqProfileAsync(string fileName, string content)
+    {
+        EqualizerApoProfile profile;
+        try { profile = EqualizerApoProfile.Parse(content); }
+        catch (FormatException exception)
+        {
+            SetError(exception.Message);
+            return;
+        }
+        if (SelectedEndpoint is null)
+        {
+            SetError("Choose an output before importing an EQ profile.");
+            return;
+        }
+
+        try { await _audioStateGate.WaitAsync(_lifetime.Token); }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { return; }
+        try
+        {
+            EndpointPreferences preference = GetOrCreateCurrentPreferences();
+            preference.EqProfileName = Path.GetFileNameWithoutExtension(fileName);
+            preference.EqProfileSummary = profile.Summary;
+            preference.EqProfileContent = profile.Render();
+            preference.IsEqProfileEnabled = true;
+            RaiseEqProfileProperties();
+            if (CanControl)
+                ApplySelectedState(Balance, IsMonoEnabled);
+            ClearError();
+            StatusMessage = $"EQ profile imported · {profile.Filters.Count} filters";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+        { SetError(exception.Message); }
+        finally { _audioStateGate.Release(); }
+        await SaveAsync();
+    }
+
+    public async Task SetEqProfileEnabledAsync(bool enabled)
+    {
+        EndpointPreferences? preference = CurrentPreferences;
+        if (preference?.EqProfileContent is not { Length: > 0 } ||
+            preference.IsEqProfileEnabled == enabled) return;
+        try { await _audioStateGate.WaitAsync(_lifetime.Token); }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { return; }
+        try
+        {
+            preference.IsEqProfileEnabled = enabled;
+            if (CanControl)
+                ApplySelectedState(Balance, IsMonoEnabled);
+            ClearError();
+            StatusMessage = enabled ? "EQ profile enabled" : "EQ profile disabled";
+            RaiseEqProfileProperties();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            preference.IsEqProfileEnabled = !enabled;
+            RaiseEqProfileProperties();
+            SetError(exception.Message);
+        }
+        finally { _audioStateGate.Release(); }
+        await SaveAsync();
+    }
+
+    public async Task RemoveEqProfileAsync()
+    {
+        EndpointPreferences? preference = CurrentPreferences;
+        if (preference?.EqProfileContent is not { Length: > 0 }) return;
+        try { await _audioStateGate.WaitAsync(_lifetime.Token); }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { return; }
+        try
+        {
+            preference.IsEqProfileEnabled = false;
+            preference.EqProfileName = null;
+            preference.EqProfileSummary = null;
+            preference.EqProfileContent = null;
+            if (CanControl)
+                ApplySelectedState(Balance, IsMonoEnabled);
+            ClearError();
+            StatusMessage = "EQ profile removed";
+            RaiseEqProfileProperties();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+        { SetError(exception.Message); }
+        finally { _audioStateGate.Release(); }
+        await SaveAsync();
+    }
+
     public void OpenDeviceSelector()
     {
         try
@@ -238,6 +329,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         catch (Exception exception) when (exception is IOException or InvalidOperationException)
         { SetError(exception.Message); }
     }
+
+    public void ReportError(string message) => SetError(message);
 
     public async Task ResetAppliedStateForExitAsync()
     {
@@ -350,7 +443,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             try
             {
                 if (activationVersion != _activationVersion) return;
-                _equalizerApo.Apply(endpoint.Id, Balance, IsMonoEnabled);
+                ApplySelectedState(Balance, IsMonoEnabled);
                 _activeEndpointId = endpoint.Id;
                 CanControl = true;
                 ClearError();
@@ -378,13 +471,45 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         Balance = SelectedEndpoint is not null &&
                   _settings.EndpointPreferences.TryGetValue(SelectedEndpoint.Id, out EndpointPreferences? preference)
             ? Math.Clamp(preference.Balance, -100, 100) : 0;
+        RaiseEqProfileProperties();
     }
 
     private void SaveBalance()
     {
         if (SelectedEndpoint is null) return;
-        _settings.EndpointPreferences[SelectedEndpoint.Id] = new() { Balance = Balance };
+        GetOrCreateCurrentPreferences().Balance = Balance;
         _ = SaveAsync();
+    }
+
+    private EndpointPreferences? CurrentPreferences => SelectedEndpoint is not null &&
+        _settings.EndpointPreferences.TryGetValue(SelectedEndpoint.Id, out EndpointPreferences? preference)
+            ? preference : null;
+
+    private EndpointPreferences GetOrCreateCurrentPreferences()
+    {
+        if (SelectedEndpoint is null) throw new InvalidOperationException("No output is selected.");
+        if (!_settings.EndpointPreferences.TryGetValue(SelectedEndpoint.Id, out EndpointPreferences? preference))
+        {
+            preference = new EndpointPreferences { Balance = Balance };
+            _settings.EndpointPreferences[SelectedEndpoint.Id] = preference;
+        }
+        return preference;
+    }
+
+    private void ApplySelectedState(int balance, bool monoEnabled)
+    {
+        if (SelectedEndpoint is null) throw new InvalidOperationException("No output is selected.");
+        EndpointPreferences? preference = CurrentPreferences;
+        _equalizerApo.Apply(SelectedEndpoint.Id, balance, monoEnabled,
+                            preference?.EqProfileContent, preference?.IsEqProfileEnabled == true);
+    }
+
+    private void RaiseEqProfileProperties()
+    {
+        OnPropertyChanged(nameof(HasEqProfile));
+        OnPropertyChanged(nameof(IsEqProfileEnabled));
+        OnPropertyChanged(nameof(EqProfileName));
+        OnPropertyChanged(nameof(EqProfileSummary));
     }
 
     private async Task SaveAsync()
