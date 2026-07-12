@@ -4,10 +4,10 @@
 #define AppExeName "Auralis.exe"
 #define AppSource "staging\app"
 #define EqualizerApoInstaller "EqualizerAPO-x64-1.4.2.exe"
-#define EqualizerApoUrl "https://github.com/IBRHUB/MonoAudio/releases/download/0.1/EqualizerAPO-x64-1.4.2.exe"
+#define EqualizerApoUrl "https://github.com/IBRHUB/Auralis/releases/download/0.1/EqualizerAPO-x64-1.4.2.exe"
 #define EqualizerApoSha256 "7403be7427bbe1936a40dded082829b6e217fc4f5990fee5cba501f0ae055afa"
 #define WindowsAppRuntimeInstaller "WindowsAppRuntimeInstall-x64.exe"
-#define WindowsAppRuntimeUrl "https://github.com/IBRHUB/MonoAudio/releases/download/0.1/WindowsAppRuntimeInstall-x64.exe"
+#define WindowsAppRuntimeUrl "https://github.com/IBRHUB/Auralis/releases/download/0.1/WindowsAppRuntimeInstall-x64.exe"
 #define WindowsAppRuntimeSha256 "1daf6a5537c0e4785df85964e42299404e9f7744491c3b84b24b65fb94e49acf"
 
 [Setup]

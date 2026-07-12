@@ -1,0 +1,26 @@
+<UserControl
+    x:Class="Auralis.App.FrequencyResponseGraph"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:canvas="using:Microsoft.Graphics.Canvas.UI.Xaml">
+    <Grid MinHeight="360">
+        <canvas:CanvasControl x:Name="ChartCanvas" ClearColor="Transparent"
+                              Draw="ChartCanvas_Draw" SizeChanged="ChartCanvas_SizeChanged"
+                              PointerMoved="ChartCanvas_PointerMoved"
+                              PointerExited="ChartCanvas_PointerExited" />
+        <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Spacing="8" IsHitTestVisible="False">
+            <FontIcon Glyph="&#xE9D9;" FontSize="32" Foreground="{StaticResource MonoSecondaryTextBrush}" />
+            <TextBlock Text="No EQ profile imported" FontSize="16" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" />
+            <TextBlock Text="Import an Equalizer APO profile to see its frequency response"
+                       Foreground="{StaticResource MonoSecondaryTextBrush}" FontSize="12" />
+        </StackPanel>
+        <Border x:Name="Tooltip" Visibility="Collapsed" IsHitTestVisible="False"
+                HorizontalAlignment="Left" VerticalAlignment="Top" Padding="9,6"
+                Background="#F01C1C1C" BorderBrush="{StaticResource MonoBorderBrush}"
+                BorderThickness="1" CornerRadius="6">
+            <TextBlock x:Name="TooltipText" FontSize="12" />
+        </Border>
+    </Grid>
+</UserControl>
