@@ -334,6 +334,31 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         await SaveAsync();
     }
 
+    public async Task UpdateEqProfileAsync(string content)
+    {
+        EqualizerApoProfile profile = EqualizerApoProfile.Parse(content);
+        if (SelectedEndpoint is null)
+            throw new InvalidOperationException("Choose an output before editing the EQ profile");
+
+        await _audioStateGate.WaitAsync(_lifetime.Token);
+        try
+        {
+            EndpointPreferences preference = GetOrCreateCurrentPreferences();
+            bool wasEmpty = string.IsNullOrWhiteSpace(preference.EqProfileContent);
+            preference.EqProfileName ??= "Custom profile";
+            preference.EqProfileSummary = profile.Summary;
+            preference.EqProfileContent = profile.Render();
+            if (wasEmpty) preference.IsEqProfileEnabled = true;
+            RaiseEqProfileProperties();
+            if (CanControl)
+                ApplySelectedState(Balance, IsMonoEnabled);
+            ClearError();
+            StatusMessage = "EQ profile updated";
+        }
+        finally { _audioStateGate.Release(); }
+        await SaveAsync();
+    }
+
     public async Task SetEqProfileEnabledAsync(bool enabled)
     {
         EndpointPreferences? preference = CurrentPreferences;

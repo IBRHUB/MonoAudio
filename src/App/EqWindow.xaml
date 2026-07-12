@@ -9,6 +9,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <Grid Padding="32,28,32,20" ColumnSpacing="20">
@@ -32,7 +33,99 @@
             <local:FrequencyResponseGraph x:Name="ResponseGraph" />
         </Border>
 
-        <Grid Grid.Row="2" Margin="32,0,32,28" ColumnSpacing="16">
+        <Border Grid.Row="2" Margin="32,0,32,20" Padding="16,12,16,16" CornerRadius="12"
+                Background="{StaticResource MonoButtonBrush}"
+                BorderBrush="{StaticResource MonoBorderBrush}" BorderThickness="1">
+            <Grid RowSpacing="12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="Filter editor" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="Preamp" Foreground="{StaticResource MonoSecondaryTextBrush}"
+                                   VerticalAlignment="Center" />
+                        <NumberBox x:Name="PreampNumberBox" Width="106" Minimum="-100" Maximum="0"
+                                   SmallChange="0.1" SpinButtonPlacementMode="Compact"
+                                   ValueChanged="EditorValue_Changed" AutomationProperties.Name="Preamp in decibels" />
+                        <TextBlock Text="dB" VerticalAlignment="Center"
+                                   Foreground="{StaticResource MonoSecondaryTextBrush}" />
+                    </StackPanel>
+                    <TextBlock x:Name="EditorStatus" Grid.Column="1" Text="Ready" FontSize="12"
+                               VerticalAlignment="Center" Foreground="{StaticResource MonoSecondaryTextBrush}" />
+                </Grid>
+                <Grid Grid.Row="1" Padding="8,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="96" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="36" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Type" FontSize="11" Foreground="{StaticResource MonoSecondaryTextBrush}" />
+                    <TextBlock Grid.Column="1" Text="Frequency Hz" FontSize="11"
+                               Foreground="{StaticResource MonoSecondaryTextBrush}" />
+                    <TextBlock Grid.Column="2" Text="Gain dB" FontSize="11"
+                               Foreground="{StaticResource MonoSecondaryTextBrush}" />
+                    <TextBlock Grid.Column="3" Text="Q" FontSize="11"
+                               Foreground="{StaticResource MonoSecondaryTextBrush}" />
+                </Grid>
+                <ListView x:Name="FilterList" Grid.Row="2"
+                          MaxHeight="190" SelectionMode="None" HorizontalContentAlignment="Stretch">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="Padding" Value="0,3" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="88" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="28" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox SelectedValue="{Binding Type, Mode=TwoWay}" SelectedValuePath="Content"
+                                          SelectionChanged="EditorSelection_Changed" AutomationProperties.Name="Filter type">
+                                    <ComboBoxItem Content="PK" />
+                                    <ComboBoxItem Content="LS" />
+                                    <ComboBoxItem Content="HS" />
+                                    <ComboBoxItem Content="LSC" />
+                                    <ComboBoxItem Content="HSC" />
+                                </ComboBox>
+                                <NumberBox Grid.Column="1" Minimum="1" Maximum="100000" SmallChange="10"
+                                           SpinButtonPlacementMode="Compact" Value="{Binding FrequencyHz, Mode=TwoWay}"
+                                           ValueChanged="EditorValue_Changed" AutomationProperties.Name="Frequency in hertz" />
+                                <NumberBox Grid.Column="2" Minimum="-100" Maximum="100" SmallChange="0.1"
+                                           SpinButtonPlacementMode="Compact" Value="{Binding GainDb, Mode=TwoWay}"
+                                           ValueChanged="EditorValue_Changed" AutomationProperties.Name="Gain in decibels" />
+                                <NumberBox Grid.Column="3" Minimum="0.01" Maximum="1000" SmallChange="0.1"
+                                           SpinButtonPlacementMode="Compact" Value="{Binding Q, Mode=TwoWay}"
+                                           ValueChanged="EditorValue_Changed" AutomationProperties.Name="Q factor" />
+                                <Button Grid.Column="4" Width="28" Height="28" Padding="0" Tag="{Binding}"
+                                        Click="RemoveFilter_Click" AutomationProperties.Name="Remove filter">
+                                    <FontIcon Glyph="&#xE74D;" FontSize="12" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <Button Grid.Row="3" Content="Add filter" HorizontalAlignment="Left"
+                        Click="AddFilter_Click" AutomationProperties.Name="Add filter" />
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="3" Margin="32,0,32,28" ColumnSpacing="16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition />
                 <ColumnDefinition Width="Auto" />
