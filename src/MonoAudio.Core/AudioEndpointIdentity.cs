@@ -12,7 +12,7 @@ public static partial class AudioEndpointIdentity
         ArgumentException.ThrowIfNullOrWhiteSpace(endpointId);
         Match match = EndpointGuidPattern().Match(endpointId);
         if (!match.Success || !Guid.TryParse(match.Groups["id"].Value, out Guid value))
-            throw new FormatException("The audio endpoint ID does not end with a GUID.");
+            throw new FormatException("The audio endpoint ID does not end with a GUID");
         return value;
     }
 }

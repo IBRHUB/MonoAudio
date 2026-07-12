@@ -20,7 +20,7 @@ public sealed class ManagedConfigFile
 
     public void EnsureInclude()
     {
-        if (!File.Exists(RootConfigPath)) throw new FileNotFoundException("Equalizer APO config.txt was not found.", RootConfigPath);
+        if (!File.Exists(RootConfigPath)) throw new FileNotFoundException("Equalizer APO config.txt was not found", RootConfigPath);
         string content = File.ReadAllText(RootConfigPath);
         if (content.Contains(ManagedBlock, StringComparison.Ordinal)) return;
         content = RemoveManagedBlocks(content);

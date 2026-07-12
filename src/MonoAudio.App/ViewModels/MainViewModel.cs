@@ -86,6 +86,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public bool IsEqProfileEnabled => HasEqProfile && CurrentPreferences?.IsEqProfileEnabled == true;
     public string EqProfileName => CurrentPreferences?.EqProfileName ?? "No EQ profile imported";
     public string EqProfileSummary => CurrentPreferences?.EqProfileSummary ?? "Import a Squiglink Equalizer APO file";
+    public string? EqProfileContent => CurrentPreferences?.EqProfileContent;
 
     public int Balance
     {
@@ -244,7 +245,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
         if (SelectedEndpoint is null)
         {
-            SetError("Choose an output before importing an EQ profile.");
+            SetError("Choose an output before importing an EQ profile");
             return;
         }
 
@@ -487,7 +488,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private EndpointPreferences GetOrCreateCurrentPreferences()
     {
-        if (SelectedEndpoint is null) throw new InvalidOperationException("No output is selected.");
+        if (SelectedEndpoint is null) throw new InvalidOperationException("No output is selected");
         if (!_settings.EndpointPreferences.TryGetValue(SelectedEndpoint.Id, out EndpointPreferences? preference))
         {
             preference = new EndpointPreferences { Balance = Balance };
@@ -498,7 +499,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private void ApplySelectedState(int balance, bool monoEnabled)
     {
-        if (SelectedEndpoint is null) throw new InvalidOperationException("No output is selected.");
+        if (SelectedEndpoint is null) throw new InvalidOperationException("No output is selected");
         EndpointPreferences? preference = CurrentPreferences;
         _equalizerApo.Apply(SelectedEndpoint.Id, balance, monoEnabled,
                             preference?.EqProfileContent, preference?.IsEqProfileEnabled == true);
@@ -510,6 +511,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         OnPropertyChanged(nameof(IsEqProfileEnabled));
         OnPropertyChanged(nameof(EqProfileName));
         OnPropertyChanged(nameof(EqProfileSummary));
+        OnPropertyChanged(nameof(EqProfileContent));
     }
 
     private async Task SaveAsync()

@@ -38,6 +38,10 @@ const string squiglinkProfile = """
 EqualizerApoProfile parsedProfile = EqualizerApoProfile.Parse(squiglinkProfile);
 Check(parsedProfile.PreampDb == -4.7, "profile preamp");
 Check(parsedProfile.Filters.Count == 8, "disabled profile filters omitted");
+IReadOnlyList<FrequencyResponsePoint> response = FrequencyResponseCalculator.Calculate(parsedProfile);
+Check(response.Count == 512 && response.All(point => double.IsFinite(point.GainDb)), "finite EQ response");
+Check(Math.Abs(response[0].FrequencyHz - 20) < 0.001 &&
+      Math.Abs(response[^1].FrequencyHz - 20000) < 0.001, "log response range");
 Check(parsedProfile.Render().Contains("Filter 8: ON PK Fc 15000 Hz Gain -11 dB Q 0.5",
                                       StringComparison.Ordinal), "normalized profile output");
 try

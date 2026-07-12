@@ -60,6 +60,7 @@ public sealed partial class BalanceFlyoutWindow : Window
     }
 
     public MainViewModel ViewModel { get; }
+    public event EventHandler? OpenEqualizerRequested;
 
     public void ShowFlyout()
     {
@@ -231,28 +232,8 @@ public sealed partial class BalanceFlyoutWindow : Window
     private void Settings_Click(object sender, RoutedEventArgs e) => NavigateTo(FlyoutPage.Settings);
     private void Back_Click(object sender, RoutedEventArgs e) => NavigateTo(FlyoutPage.Home);
     private void ConfigureApo_Click(object sender, RoutedEventArgs e) => ViewModel.OpenDeviceSelector();
-    private async void ImportEqProfile_Click(object sender, RoutedEventArgs e)
-    {
-        var picker = new Windows.Storage.Pickers.FileOpenPicker();
-        picker.FileTypeFilter.Add(".txt");
-        InitializeWithWindow.Initialize(picker, _windowHandle);
-        Windows.Storage.StorageFile? file = await picker.PickSingleFileAsync();
-        if (file is null) return;
-        try
-        {
-            string content = await Windows.Storage.FileIO.ReadTextAsync(file);
-            await ViewModel.ImportEqProfileAsync(file.Name, content);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        { ViewModel.ReportError(exception.Message); }
-    }
-    private async void EqProfile_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (ViewModel.IsInitialized && sender is ToggleSwitch toggle && toggle.IsEnabled)
-            await ViewModel.SetEqProfileEnabledAsync(toggle.IsOn);
-    }
-    private async void RemoveEqProfile_Click(object sender, RoutedEventArgs e) =>
-        await ViewModel.RemoveEqProfileAsync();
+    private void OpenEqualizer_Click(object sender, RoutedEventArgs e) =>
+        OpenEqualizerRequested?.Invoke(this, EventArgs.Empty);
     private async void MonoAudio_Click(object sender, RoutedEventArgs e)
     {
         if (sender is ToggleButton toggle)

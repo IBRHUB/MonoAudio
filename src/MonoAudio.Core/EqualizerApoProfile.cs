@@ -23,7 +23,7 @@ public sealed record EqualizerApoProfile(double PreampDb, IReadOnlyList<Parametr
     {
         var lines = new List<string>
         {
-            "# Imported and validated by Mono Audio.",
+            "# Imported and validated by Mono Audio",
             $"Preamp: {Format(PreampDb)} dB"
         };
         lines.AddRange(Filters.Select((filter, index) =>
@@ -37,7 +37,7 @@ public sealed record EqualizerApoProfile(double PreampDb, IReadOnlyList<Parametr
     {
         ArgumentNullException.ThrowIfNull(content);
         if (content.Length > 256 * 1024)
-            throw new FormatException("The EQ profile is too large.");
+            throw new FormatException("The EQ profile is too large");
 
         double? preamp = null;
         var filters = new List<ParametricEqFilter>();
@@ -52,35 +52,35 @@ public sealed record EqualizerApoProfile(double PreampDb, IReadOnlyList<Parametr
             if (preampMatch.Success)
             {
                 if (preamp is not null)
-                    throw InvalidLine(index, "Only one Preamp line is allowed.");
+                    throw InvalidLine(index, "Only one Preamp line is allowed");
                 preamp = ParseNumber(preampMatch.Groups["value"].Value, index);
                 if (preamp is < -100 or > 0)
-                    throw InvalidLine(index, "Preamp must be between -100 and 0 dB.");
+                    throw InvalidLine(index, "Preamp must be between -100 and 0 dB");
                 continue;
             }
 
             Match filterMatch = FilterPattern.Match(line);
             if (!filterMatch.Success)
-                throw InvalidLine(index, "Only Squiglink Preamp and parametric Filter lines are supported.");
+                throw InvalidLine(index, "Only Squiglink Preamp and parametric Filter lines are supported");
             if (filterMatch.Groups["state"].Value.Equals("OFF", StringComparison.OrdinalIgnoreCase))
                 continue;
 
             string type = filterMatch.Groups["type"].Value.ToUpperInvariant();
             if (!AllowedTypes.Contains(type))
-                throw InvalidLine(index, $"Filter type {type} is not supported.");
+                throw InvalidLine(index, $"Filter type {type} is not supported");
             double frequency = ParseNumber(filterMatch.Groups["frequency"].Value, index);
             double gain = ParseNumber(filterMatch.Groups["gain"].Value, index);
             double q = ParseNumber(filterMatch.Groups["q"].Value, index);
             if (frequency is <= 0 or > 100000)
-                throw InvalidLine(index, "Filter frequency must be greater than 0 Hz.");
+                throw InvalidLine(index, "Filter frequency must be greater than 0 Hz");
             if (gain is < -100 or > 100)
-                throw InvalidLine(index, "Filter gain must be between -100 and 100 dB.");
+                throw InvalidLine(index, "Filter gain must be between -100 and 100 dB");
             if (q is <= 0 or > 1000)
-                throw InvalidLine(index, "Filter Q must be greater than 0.");
+                throw InvalidLine(index, "Filter Q must be greater than 0");
             filters.Add(new(type, frequency, gain, q));
         }
 
-        if (filters.Count == 0) throw new FormatException("The EQ profile has no active filters.");
+        if (filters.Count == 0) throw new FormatException("The EQ profile has no active filters");
         return new(preamp ?? 0, filters);
     }
 
@@ -88,7 +88,7 @@ public sealed record EqualizerApoProfile(double PreampDb, IReadOnlyList<Parametr
     {
         if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double result) ||
             !double.IsFinite(result))
-            throw InvalidLine(lineIndex, "A numeric value is invalid.");
+            throw InvalidLine(lineIndex, "A numeric value is invalid");
         return result;
     }
 

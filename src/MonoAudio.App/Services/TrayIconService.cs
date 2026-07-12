@@ -44,12 +44,12 @@ public sealed unsafe class TrayIconService : IDisposable
     {
         if (!IsAvailable || _disposed) return;
         string tooltip = !isProcessingEnabled
-            ? "Mono Audio — Audio processing disabled"
+            ? "Mono Audio: Audio processing disabled"
             : isMonoEnabled
-                ? $"Mono Audio — {endpointName} — Mono"
+                ? $"Mono Audio: {endpointName} · Mono"
             : balance == 0
-                ? $"Mono Audio — {endpointName} — Ready"
-                : $"Mono Audio — {endpointName} — {balance:+#;-#;0}%";
+                ? $"Mono Audio: {endpointName} · Ready"
+                : $"Mono Audio: {endpointName} · {balance:+#;-#;0}%";
         if (tooltip.Length > 120) tooltip = tooltip[..120];
         _ = NativeMethods.UpdateTrayIcon(tooltip,
                                          isProcessingEnabled && (isMonoEnabled || balance != 0) ? 1U : 0U,

@@ -5,5 +5,6 @@
   <ItemGroup>
     <!-- Stay on the proven 1.8 line while taking its latest reliability servicing fixes. -->
     <PackageVersion Include="Microsoft.WindowsAppSDK" Version="1.8.260508005" />
+    <PackageVersion Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
   </ItemGroup>
 </Project>

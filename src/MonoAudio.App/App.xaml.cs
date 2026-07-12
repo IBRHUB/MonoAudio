@@ -16,6 +16,7 @@ public partial class App : Application
     private readonly Mutex _appMutex = new(false, @"Local\MonoAudio.App");
     private MainViewModel? _viewModel;
     private BalanceFlyoutWindow? _flyout;
+    private EqWindow? _eqWindow;
     private TrayIconService? _tray;
     private AppInstance? _mainInstance;
 
@@ -73,7 +74,19 @@ public partial class App : Application
     private void ShowFlyout() => _flyout?.ShowFlyout();
 
     private BalanceFlyoutWindow CreateFlyout(MainViewModel viewModel)
-        => new(viewModel);
+    {
+        var window = new BalanceFlyoutWindow(viewModel);
+        window.OpenEqualizerRequested += (_, _) => ShowEqualizer();
+        return window;
+    }
+
+    private void ShowEqualizer()
+    {
+        if (_viewModel is null) return;
+        _eqWindow ??= new EqWindow(_viewModel, () => _eqWindow = null);
+        _eqWindow.ShowWindow();
+        _flyout?.HideFlyout();
+    }
 
     private void ShowSettings()
     {
@@ -94,6 +107,7 @@ public partial class App : Application
             case TrayCommand.Exit:
                 await _viewModel.ResetAppliedStateForExitAsync();
                 _flyout?.ForceClose();
+                _eqWindow?.ForceClose();
                 _tray?.Dispose();
                 _viewModel.Dispose();
                 _appMutex.Dispose();

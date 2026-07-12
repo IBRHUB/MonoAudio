@@ -59,7 +59,7 @@ public sealed class EqualizerApoService
     {
         string selector = Path.GetFullPath(Path.Combine(_installDirectory, "DeviceSelector.exe"));
         if (!File.Exists(selector))
-            throw new FileNotFoundException("Equalizer APO Device Selector is not installed.", selector);
+            throw new FileNotFoundException("Equalizer APO Device Selector is not installed", selector);
         try
         {
             Process.Start(new ProcessStartInfo
@@ -71,7 +71,7 @@ public sealed class EqualizerApoService
         }
         catch (System.ComponentModel.Win32Exception exception)
         {
-            throw new IOException("Equalizer APO Device Selector could not be opened.", exception);
+            throw new IOException("Equalizer APO Device Selector could not be opened", exception);
         }
     }
 }
