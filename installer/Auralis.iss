@@ -7,8 +7,6 @@
 #define EqualizerApoUrl "https://github.com/IBRHUB/Auralis/releases/download/0.1/EqualizerAPO-x64-1.4.2.exe"
 #define EqualizerApoSha256 "7403be7427bbe1936a40dded082829b6e217fc4f5990fee5cba501f0ae055afa"
 #define WindowsAppRuntimeInstaller "WindowsAppRuntimeInstall-x64.exe"
-#define WindowsAppRuntimeUrl "https://github.com/IBRHUB/Auralis/releases/download/0.1/WindowsAppRuntimeInstall-x64.exe"
-#define WindowsAppRuntimeSha256 "1daf6a5537c0e4785df85964e42299404e9f7744491c3b84b24b65fb94e49acf"
 
 [Setup]
 AppId={{8F4E2A1B-9C3D-4E5F-A6B7-8C9D0E1F2A3B}
@@ -40,6 +38,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#AppSource}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb"
+Source: "staging\prerequisites\{#WindowsAppRuntimeInstaller}"; Flags: dontcopy
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"
@@ -57,10 +56,9 @@ const
   EqualizerApoUrl = '{#EqualizerApoUrl}';
   EqualizerApoSha256 = '{#EqualizerApoSha256}';
   WindowsAppRuntimeInstaller = '{#WindowsAppRuntimeInstaller}';
-  WindowsAppRuntimeUrl = '{#WindowsAppRuntimeUrl}';
-  WindowsAppRuntimeSha256 = '{#WindowsAppRuntimeSha256}';
 var
   RestartRequired: Boolean;
+  RuntimeReady: Boolean;
 
 function DownloadPrerequisite(const Url, FileName, Sha256: String): String;
 begin
@@ -78,10 +76,11 @@ var
   InstallerPath: String;
   ResultCode: Integer;
 begin
-  WizardForm.StatusLabel.Caption := 'Downloading Windows App Runtime...';
-  InstallerPath := DownloadPrerequisite(WindowsAppRuntimeUrl, WindowsAppRuntimeInstaller, WindowsAppRuntimeSha256);
+  WizardForm.StatusLabel.Caption := 'Preparing Windows App Runtime...';
+  ExtractTemporaryFile(WindowsAppRuntimeInstaller);
+  InstallerPath := ExpandConstant('{tmp}\' + WindowsAppRuntimeInstaller);
   WizardForm.StatusLabel.Caption := 'Installing Windows App Runtime...';
-  if not Exec(InstallerPath, '-s', ExtractFileDir(InstallerPath),
+  if not Exec(InstallerPath, '--quiet', ExtractFileDir(InstallerPath),
     SW_HIDE, ewWaitUntilTerminated, ResultCode) then
     RaiseException('Failed to launch the Windows App Runtime installer.');
 
@@ -90,6 +89,7 @@ begin
 
   if ResultCode = 3010 then
     RestartRequired := True;
+  RuntimeReady := True;
 end;
 
 function IsEqualizerApoInstalled: Boolean;
@@ -141,15 +141,15 @@ end;
 
 function CanLaunchApp: Boolean;
 begin
-  Result := not RestartRequired;
+  Result := RuntimeReady and not RestartRequired;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
   begin
+    InstallWindowsAppRuntime;
     try
-      InstallWindowsAppRuntime;
       InstallEqualizerApoIfNeeded;
       OpenDeviceSelector;
     except
