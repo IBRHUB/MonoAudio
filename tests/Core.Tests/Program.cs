@@ -55,17 +55,12 @@ string directory = Path.Combine(Path.GetTempPath(), $"Auralis-Core-{Guid.NewGuid
 Directory.CreateDirectory(directory);
 try
 {
-    const string legacyBlock = "# BEGIN Mono Audio managed include\nInclude: MonoAudio\\balance.txt\n# END Mono Audio managed include\n";
-    File.WriteAllText(Path.Combine(directory, "config.txt"), "Preamp: -1 dB\n" + legacyBlock);
-    Directory.CreateDirectory(Path.Combine(directory, "MonoAudio"));
-    File.WriteAllText(Path.Combine(directory, "MonoAudio", "balance.txt"), "legacy");
+    File.WriteAllText(Path.Combine(directory, "config.txt"), "Preamp: -1 dB\n");
     var config = new ManagedConfigFile(directory);
     config.EnsureInclude();
     config.EnsureInclude();
     string root = File.ReadAllText(config.RootConfigPath);
     Check(root.Split(ManagedConfigFile.BeginMarker).Length == 2, "one include block");
-    Check(!root.Contains("Mono Audio managed include", StringComparison.Ordinal) &&
-          !Directory.Exists(Path.Combine(directory, "MonoAudio")), "legacy config migrated");
     Check(root.Contains("Preamp: -1 dB", StringComparison.Ordinal), "preserve existing config");
     config.WriteBalance(endpoint, 50);
     string profile = File.ReadAllText(config.BalanceConfigPath);

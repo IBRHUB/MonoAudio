@@ -11,3 +11,4 @@ installer/output/
 *.wav
 !tests/TestAssets/*.wav
 
+/build

@@ -6,7 +6,7 @@
 #include <mmdeviceapi.h>
 #include <wrl/client.h>
 
-namespace monoaudio::native {
+namespace auralis::native {
 
 class AudioDeviceManager final {
 public:
@@ -23,4 +23,4 @@ private:
     bool ownsComInitialization_{};
 };
 
-} // namespace monoaudio::native
+} // namespace auralis::native

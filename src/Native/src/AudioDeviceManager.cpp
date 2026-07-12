@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace monoaudio::native {
+namespace auralis::native {
 namespace {
 using Microsoft::WRL::ComPtr;
 
@@ -154,4 +154,4 @@ HRESULT AudioDeviceManager::Enumerate(AuralisEndpointInfo** endpoints,
     }
 }
 
-} // namespace monoaudio::native
+} // namespace auralis::native

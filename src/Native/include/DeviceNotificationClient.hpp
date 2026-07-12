@@ -5,7 +5,7 @@
 #include <mmdeviceapi.h>
 #include <atomic>
 
-namespace monoaudio::native {
+namespace auralis::native {
 
 class DeviceNotificationClient final : public IMMNotificationClient {
 public:
@@ -30,5 +30,5 @@ private:
     void* context_{};
 };
 
-} // namespace monoaudio::native
+} // namespace auralis::native
 

@@ -7,14 +7,14 @@
 
 namespace {
 std::mutex managerMutex;
-std::unique_ptr<monoaudio::native::AudioDeviceManager> manager;
+std::unique_ptr<auralis::native::AudioDeviceManager> manager;
 }
 
 HRESULT __stdcall Auralis_Initialize(AuralisDeviceChangedCallback callback, void* context) noexcept {
     std::scoped_lock lock(managerMutex);
     if (manager) return HRESULT_FROM_WIN32(ERROR_ALREADY_INITIALIZED);
-    std::unique_ptr<monoaudio::native::AudioDeviceManager> candidate(
-        new (std::nothrow) monoaudio::native::AudioDeviceManager());
+    std::unique_ptr<auralis::native::AudioDeviceManager> candidate(
+        new (std::nothrow) auralis::native::AudioDeviceManager());
     if (!candidate) return E_OUTOFMEMORY;
     const HRESULT result = candidate->Initialize(callback, context);
     if (FAILED(result)) return result;

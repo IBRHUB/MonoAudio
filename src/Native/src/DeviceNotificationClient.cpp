@@ -1,6 +1,6 @@
 #include "DeviceNotificationClient.hpp"
 
-namespace monoaudio::native {
+namespace auralis::native {
 
 DeviceNotificationClient::DeviceNotificationClient(AuralisDeviceChangedCallback callback,
                                                    void* context) noexcept
@@ -49,5 +49,5 @@ HRESULT DeviceNotificationClient::OnPropertyValueChanged(LPCWSTR deviceId,
     Notify(AuralisDevice_PropertyChanged, deviceId); return S_OK;
 }
 
-} // namespace monoaudio::native
+} // namespace auralis::native
 
