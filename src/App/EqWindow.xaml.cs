@@ -24,6 +24,7 @@ public sealed partial class EqWindow : Window
         ContentRoot.DataContext = viewModel;
         _windowHandle = WindowNative.GetWindowHandle(this);
         _appWindow = AppWindow.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(_windowHandle));
+        _appWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Auralis.ico"));
         _appWindow.Resize(new Windows.Graphics.SizeInt32(920, 650));
         _appWindow.Closing += OnClosing;
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;

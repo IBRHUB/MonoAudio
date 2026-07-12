@@ -1,7 +1,8 @@
 @echo off
 setlocal
 set "ROOT=%~dp0.."
-tasklist /FI "IMAGENAME eq Auralis.exe" | find /I "Auralis.exe" >nul && taskkill /F /IM "Auralis.exe" >nul 2>&1
+taskkill /F /IM "Auralis.exe" >nul 2>&1
+taskkill /F /IM "Auralis.exe" >nul 2>&1
 if not errorlevel 1 (
   echo ERROR: Auralis is running. Choose Exit from the tray menu, then build again.
   exit /b 2

@@ -12,3 +12,5 @@ installer/output/
 !tests/TestAssets/*.wav
 
 /build
+scripts/generate-icon.py
+src/App/Assets/Auralis-master.png

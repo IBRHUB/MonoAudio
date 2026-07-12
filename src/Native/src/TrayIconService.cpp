@@ -2,6 +2,7 @@
 #include <Windows.h>
 #include <shellapi.h>
 #include <strsafe.h>
+#include <cwchar>
 #include <memory>
 #include <mutex>
 #include <new>
@@ -113,69 +114,19 @@ private:
         icon_ = CreateStatusIcon(active, enabled);
     }
 
-    static HICON CreateStatusIcon(bool active, bool enabled) noexcept {
-        constexpr int size = 32;
-        HDC screen = GetDC(nullptr);
-        if (!screen) return nullptr;
-        HDC colorDc = CreateCompatibleDC(screen);
-        HDC maskDc = CreateCompatibleDC(screen);
-        HBITMAP color = CreateCompatibleBitmap(screen, size, size);
-        HBITMAP mask = CreateBitmap(size, size, 1, 1, nullptr);
-        ReleaseDC(nullptr, screen);
-        if (!colorDc || !maskDc || !color || !mask) {
-            if (colorDc) DeleteDC(colorDc);
-            if (maskDc) DeleteDC(maskDc);
-            if (color) DeleteObject(color);
-            if (mask) DeleteObject(mask);
-            return nullptr;
-        }
+    static HICON CreateStatusIcon(bool, bool) noexcept {
+        wchar_t path[MAX_PATH]{};
+        const DWORD length = GetModuleFileNameW(nullptr, path, ARRAYSIZE(path));
+        if (length == 0 || length >= ARRAYSIZE(path)) return nullptr;
+        wchar_t* separator = std::wcsrchr(path, L'\\');
+        if (!separator) return nullptr;
+        *(separator + 1) = L'\0';
+        if (FAILED(StringCchCatW(path, ARRAYSIZE(path), L"Assets\\Auralis.ico"))) return nullptr;
 
-        HGDIOBJ previousColor = SelectObject(colorDc, color);
-        HGDIOBJ previousMask = SelectObject(maskDc, mask);
-        PatBlt(colorDc, 0, 0, size, size, BLACKNESS);
-        PatBlt(maskDc, 0, 0, size, size, WHITENESS);
-        const wchar_t glyph[] = {static_cast<wchar_t>(enabled ? 0xE767 : 0xE74F), L'\0'};
-        HFONT font = CreateFontW(-24, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-                                 DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-                                 ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe Fluent Icons");
-        if (!font) {
-            SelectObject(colorDc, previousColor);
-            SelectObject(maskDc, previousMask);
-            DeleteObject(color);
-            DeleteObject(mask);
-            DeleteDC(colorDc);
-            DeleteDC(maskDc);
-            return nullptr;
-        }
-
-        const auto drawGlyph = [font, &glyph](HDC dc, COLORREF colorValue) noexcept {
-            HGDIOBJ previousFont = SelectObject(dc, font);
-            SetBkMode(dc, TRANSPARENT);
-            SetTextColor(dc, colorValue);
-            RECT bounds{0, 0, size, size};
-            DrawTextW(dc, glyph, 1, &bounds,
-                      DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-            SelectObject(dc, previousFont);
-        };
-        const COLORREF iconColor = !enabled ? RGB(86, 86, 87)
-                                            : active ? RGB(1, 156, 254)
-                                                     : RGB(229, 229, 229);
-        drawGlyph(colorDc, iconColor);
-        drawGlyph(maskDc, RGB(0, 0, 0));
-        DeleteObject(font);
-        SelectObject(colorDc, previousColor);
-        SelectObject(maskDc, previousMask);
-
-        ICONINFO info{};
-        info.fIcon = TRUE;
-        info.hbmColor = color;
-        info.hbmMask = mask;
-        HICON result = CreateIconIndirect(&info);
-        DeleteObject(color);
-        DeleteObject(mask);
-        DeleteDC(colorDc);
-        DeleteDC(maskDc);
-        return result;
+        const int width = GetSystemMetrics(SM_CXSMICON);
+        const int height = GetSystemMetrics(SM_CYSMICON);
+        return static_cast<HICON>(LoadImageW(nullptr, path, IMAGE_ICON, width, height,
+                                             LR_LOADFROMFILE | LR_DEFAULTCOLOR));
     }
 
     static LRESULT CALLBACK WindowProcedure(HWND window, UINT message, WPARAM wParam, LPARAM lParam) noexcept {

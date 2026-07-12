@@ -13,10 +13,19 @@ namespace Auralis.App;
 
 public sealed partial class FrequencyResponseGraph : UserControl
 {
-    private const float Left = 54, Top = 22, Right = 18, Bottom = 38;
+    private const float Left = 54, Top = 48, Right = 18, Bottom = 38;
     private const double MinDb = -18, MaxDb = 12;
     private static readonly double[] FrequencyTicks = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
     private static readonly double[] GainTicks = [-18, -12, -6, 0, 6, 12];
+    private static readonly (string Name, double Start, double End)[] FrequencyBands =
+    [
+        ("SUB BASS", 20, 60),
+        ("BASS", 60, 250),
+        ("LOW MIDS", 250, 500),
+        ("MID RANGE", 500, 2000),
+        ("UPPER MIDS", 2000, 4000),
+        ("HIGHS", 4000, 20000)
+    ];
     private readonly DispatcherTimer _animationTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private IReadOnlyList<FrequencyResponsePoint> _previous = [];
     private IReadOnlyList<FrequencyResponsePoint> _target = [];
@@ -79,7 +88,28 @@ public sealed partial class FrequencyResponseGraph : UserControl
         CanvasDrawingSession ds = args.DrawingSession;
         Color grid = Color.FromArgb(95, 72, 72, 74);
         Color secondary = Color.FromArgb(255, 148, 148, 148);
+        Color bandText = Color.FromArgb(255, 168, 168, 170);
+        Color bandAccent = Color.FromArgb(75, 1, 156, 254);
         using var labels = new CanvasTextFormat { FontFamily = "Segoe UI Variable", FontSize = 11 };
+        using var bandLabels = new CanvasTextFormat
+        {
+            FontFamily = "Segoe UI Variable",
+            FontSize = 10,
+            FontWeight = new() { Weight = 600 },
+            HorizontalAlignment = CanvasHorizontalAlignment.Center,
+            VerticalAlignment = CanvasVerticalAlignment.Center
+        };
+
+        foreach ((string name, double start, double end) in FrequencyBands)
+        {
+            float startX = FrequencyToX(start, plotWidth);
+            float endX = FrequencyToX(end, plotWidth);
+            float inset = Math.Min(12, (endX - startX) * 0.18f);
+            ds.DrawText(name, new Rect(startX, 7, endX - startX, 22), bandText, bandLabels);
+            ds.DrawLine(startX + inset, 34, endX - inset, 34, bandAccent, 1.2f);
+            if (start > FrequencyResponseCalculator.MinimumFrequency)
+                ds.DrawLine(startX, 40, startX, Top, Color.FromArgb(70, 100, 100, 102), 1);
+        }
 
         foreach (double gain in GainTicks)
         {

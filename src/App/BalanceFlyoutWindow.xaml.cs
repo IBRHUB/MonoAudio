@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.ComponentModel;
 using Microsoft.UI;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Windowing;
@@ -20,7 +21,7 @@ public sealed partial class BalanceFlyoutWindow : Window
     private const int FlyoutWidth = 372;
     private const int HomeHeight = 420;
     private const int DevicesHeight = 456;
-    private const int SettingsHeight = 440;
+    private const int SettingsHeight = 500;
     private static readonly TimeSpan OpenDuration = TimeSpan.FromMilliseconds(180);
     private static readonly TimeSpan CloseDuration = TimeSpan.FromMilliseconds(140);
     private readonly AppWindow _appWindow;
@@ -38,10 +39,12 @@ public sealed partial class BalanceFlyoutWindow : Window
         var root = (FrameworkElement)Content;
         root.RequestedTheme = ElementTheme.Dark;
         root.DataContext = viewModel;
+        viewModel.PropertyChanged += ViewModel_PropertyChanged;
         ElementCompositionPreview.SetIsTranslationEnabled(ContentRoot, true);
         _windowHandle = WindowNative.GetWindowHandle(this);
         var id = Win32Interop.GetWindowIdFromWindow(_windowHandle);
         _appWindow = AppWindow.GetFromWindowId(id);
+        _appWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Auralis.ico"));
         _appWindow.IsShownInSwitchers = false;
         if (_appWindow.Presenter is OverlappedPresenter presenter)
         {
@@ -64,6 +67,7 @@ public sealed partial class BalanceFlyoutWindow : Window
 
     public void ShowFlyout()
     {
+        SynchronizeBalanceControls();
         int version = ++_transitionVersion;
         if (_state is FlyoutState.Visible or FlyoutState.Showing)
         {
@@ -102,6 +106,7 @@ public sealed partial class BalanceFlyoutWindow : Window
 
     public void ForceClose()
     {
+        ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         _allowClose = true;
         Close();
     }
@@ -214,6 +219,24 @@ public sealed partial class BalanceFlyoutWindow : Window
         RightPresetButton.IsChecked = Math.Abs(value - 100) < 0.5;
     }
 
+    private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(MainViewModel.Balance) or nameof(MainViewModel.BalanceValue))) return;
+        if (!DispatcherQueue.HasThreadAccess)
+        {
+            DispatcherQueue.TryEnqueue(SynchronizeBalanceControls);
+            return;
+        }
+        SynchronizeBalanceControls();
+    }
+
+    private void SynchronizeBalanceControls()
+    {
+        double value = ViewModel.BalanceValue;
+        if (Math.Abs(BalanceSlider.Value - value) >= 0.5) BalanceSlider.Value = value;
+        UpdatePresetButtons(value);
+    }
+
     private async void BalanceSlider_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
         e.Handled = true;
@@ -234,6 +257,18 @@ public sealed partial class BalanceFlyoutWindow : Window
     private void ConfigureApo_Click(object sender, RoutedEventArgs e) => ViewModel.OpenDeviceSelector();
     private void OpenEqualizer_Click(object sender, RoutedEventArgs e) =>
         OpenEqualizerRequested?.Invoke(this, EventArgs.Empty);
+    private static void SetAnimatedIconState(object sender, string state)
+    {
+        if (sender is Button { Content: AnimatedIcon icon }) AnimatedIcon.SetState(icon, state);
+    }
+    private void IconButton_PointerEntered(object sender, PointerRoutedEventArgs e) =>
+        SetAnimatedIconState(sender, "PointerOver");
+    private void IconButton_PointerExited(object sender, PointerRoutedEventArgs e) =>
+        SetAnimatedIconState(sender, "Normal");
+    private void IconButton_PointerPressed(object sender, PointerRoutedEventArgs e) =>
+        SetAnimatedIconState(sender, "Pressed");
+    private void IconButton_PointerReleased(object sender, PointerRoutedEventArgs e) =>
+        SetAnimatedIconState(sender, "PointerOver");
     private async void Mono_Click(object sender, RoutedEventArgs e)
     {
         if (sender is ToggleButton toggle)
