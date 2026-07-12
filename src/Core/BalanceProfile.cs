@@ -15,11 +15,23 @@ public static class BalanceProfile
         return balance > 0 ? (attenuation, 0.0) : (0.0, attenuation);
     }
 
+    public static (double LeftDb, double RightDb) GetEffectiveChannelGains(
+        int balance, bool advancedEnabled, int leftLevelPercent, int rightLevelPercent)
+    {
+        var (left, right) = GetChannelGains(balance);
+        if (!advancedEnabled) return (left, right);
+        return (Combine(left, PercentToDb(leftLevelPercent)),
+                Combine(right, PercentToDb(rightLevelPercent)));
+    }
+
     public static string Render(string endpointId, int balance, bool monoEnabled = false,
-                                string? eqProfileContent = null, bool eqProfileEnabled = false)
+                                string? eqProfileContent = null, bool eqProfileEnabled = false,
+                                bool advancedEnabled = false, int leftLevelPercent = 100,
+                                int rightLevelPercent = 100)
     {
         Guid endpointGuid = AudioEndpointIdentity.GetEndpointGuid(endpointId);
-        var (left, right) = GetChannelGains(balance);
+        var (left, right) = GetEffectiveChannelGains(
+            balance, advancedEnabled, leftLevelPercent, rightLevelPercent);
         var lines = new List<string>
         {
             "# Managed by Auralis · Manual edits are overwritten",
@@ -46,4 +58,13 @@ public static class BalanceProfile
 
     private static string FormatDb(double value) =>
         value.ToString("0.###", CultureInfo.InvariantCulture);
+
+    private static double PercentToDb(int percent)
+    {
+        percent = Math.Clamp(percent, 0, 200);
+        return percent == 0 ? SilenceDb : 20.0 * Math.Log10(percent / 100.0);
+    }
+
+    private static double Combine(double first, double second) =>
+        first <= SilenceDb || second <= SilenceDb ? SilenceDb : first + second;
 }

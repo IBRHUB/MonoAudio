@@ -16,6 +16,11 @@ var right = BalanceProfile.GetChannelGains(50);
 Check(Math.Abs(right.LeftDb + 6.0206) < 0.001 && right.RightDb == 0.0, "right 50");
 var left = BalanceProfile.GetChannelGains(-100);
 Check(left.LeftDb == 0.0 && left.RightDb == BalanceProfile.SilenceDb, "full left");
+var advancedRight = BalanceProfile.GetEffectiveChannelGains(0, true, 100, 150);
+Check(advancedRight.LeftDb == 0.0 && Math.Abs(advancedRight.RightDb - 3.5218) < 0.001,
+      "independent right boost");
+var advancedDisabled = BalanceProfile.GetEffectiveChannelGains(0, false, 50, 200);
+Check(advancedDisabled == (0.0, 0.0), "disabled advanced levels are retained but not applied");
 string monoProfile = BalanceProfile.Render(endpoint, 0, true);
 Check(monoProfile.Contains("Copy: L=0.5*L+0.5*R R=0.5*L+0.5*R", StringComparison.Ordinal),
       "mono channel mix");
@@ -66,6 +71,10 @@ try
     string profile = File.ReadAllText(config.BalanceConfigPath);
     Check(profile.Contains("Device: {c82e083c-0464-480d-a7a7-0ab6655a8a81}", StringComparison.Ordinal), "device scope");
     Check(profile.Contains("Preamp: -6.021 dB", StringComparison.Ordinal), "gain output");
+
+    config.WriteState(endpoint, 0, false, null, false, true, 100, 150);
+    profile = File.ReadAllText(config.BalanceConfigPath);
+    Check(profile.Contains("Preamp: 3.522 dB", StringComparison.Ordinal), "right channel boost output");
 
     config.WriteState(endpoint, 0, false, parsedProfile.Render(), true);
     profile = File.ReadAllText(config.BalanceConfigPath);

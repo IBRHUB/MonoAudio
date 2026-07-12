@@ -30,14 +30,17 @@ public sealed class ManagedConfigFile
     }
 
     public void WriteState(string endpointId, int balance, bool monoEnabled = false,
-                           string? eqProfileContent = null, bool eqProfileEnabled = false)
+                           string? eqProfileContent = null, bool eqProfileEnabled = false,
+                           bool advancedEnabled = false, int leftLevelPercent = 100,
+                           int rightLevelPercent = 100)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(BalanceConfigPath)!);
         // Older builds wrote a second included file. Keep cleanup here so upgrading also
         // removes that stale file; the validated commands now live directly in balance.txt.
         if (File.Exists(EqProfileConfigPath)) File.Delete(EqProfileConfigPath);
         WriteAtomic(BalanceConfigPath, BalanceProfile.Render(
-            endpointId, balance, monoEnabled, eqProfileContent, eqProfileEnabled));
+            endpointId, balance, monoEnabled, eqProfileContent, eqProfileEnabled,
+            advancedEnabled, leftLevelPercent, rightLevelPercent));
     }
 
     public void WriteBalance(string endpointId, int balance, bool monoEnabled = false) =>

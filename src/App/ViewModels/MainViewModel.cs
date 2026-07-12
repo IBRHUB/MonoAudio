@@ -24,6 +24,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private bool _refreshing;
     private DateTime _ignoreSelectionUntilUtc;
     private int _balance;
+    private int _leftLevelPercent = 100;
+    private int _rightLevelPercent = 100;
     private int _applyVersion;
     private int _activationVersion;
     private bool _canControl;
@@ -82,6 +84,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public bool IsProcessingEnabled => _settings.IsProcessingEnabled;
     public bool IsMonoEnabled => _settings.IsMonoEnabled;
+    public bool IsAdvancedEnabled => _settings.IsAdvancedEnabled;
     public bool HasEqProfile => CurrentPreferences?.EqProfileContent is { Length: > 0 };
     public bool IsEqProfileEnabled => HasEqProfile && CurrentPreferences?.IsEqProfileEnabled == true;
     public string EqProfileName => CurrentPreferences?.EqProfileName ?? "No EQ profile imported";
@@ -100,6 +103,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     public double BalanceValue => Balance;
+    public double LeftLevelValue => _leftLevelPercent;
+    public double RightLevelValue => _rightLevelPercent;
+    public string LeftLevelLabel => $"{_leftLevelPercent}%";
+    public string RightLevelLabel => $"{_rightLevelPercent}%";
     public string BalanceLabel => Balance switch
     {
         0 => "Center",
@@ -121,6 +128,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         OnPropertyChanged(nameof(LaunchAtStartup));
         OnPropertyChanged(nameof(IsProcessingEnabled));
         OnPropertyChanged(nameof(IsMonoEnabled));
+        OnPropertyChanged(nameof(IsAdvancedEnabled));
         RaiseEqProfileProperties();
         await RefreshEndpointsAsync();
         _initialized = true;
@@ -232,6 +240,62 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
         finally { _audioStateGate.Release(); }
         if (changed) await SaveAsync();
+    }
+
+    public async Task SetAdvancedEnabledAsync(bool enabled)
+    {
+        if (_settings.IsAdvancedEnabled == enabled) return;
+        _settings.IsAdvancedEnabled = enabled;
+        OnPropertyChanged(nameof(IsAdvancedEnabled));
+        await ApplyCurrentPreferencesAsync();
+        await SaveAsync();
+    }
+
+    public Task RequestLeftLevelAsync(int value) => RequestChannelLevelAsync(value, true);
+    public Task RequestRightLevelAsync(int value) => RequestChannelLevelAsync(value, false);
+
+    private async Task RequestChannelLevelAsync(int value, bool isLeft)
+    {
+        value = Math.Clamp(value, 0, 200);
+        if (Math.Abs(value - 100) <= 1) value = 100;
+        if (isLeft)
+        {
+            if (_leftLevelPercent == value) return;
+            _leftLevelPercent = value;
+            OnPropertyChanged(nameof(LeftLevelValue));
+            OnPropertyChanged(nameof(LeftLevelLabel));
+            GetOrCreateCurrentPreferences().LeftLevelPercent = value;
+        }
+        else
+        {
+            if (_rightLevelPercent == value) return;
+            _rightLevelPercent = value;
+            OnPropertyChanged(nameof(RightLevelValue));
+            OnPropertyChanged(nameof(RightLevelLabel));
+            GetOrCreateCurrentPreferences().RightLevelPercent = value;
+        }
+        await ApplyCurrentPreferencesAsync();
+        _ = SaveAsync();
+    }
+
+    private async Task ApplyCurrentPreferencesAsync()
+    {
+        int version = Interlocked.Increment(ref _applyVersion);
+        try
+        {
+            await Task.Delay(30, _lifetime.Token);
+            await _audioStateGate.WaitAsync(_lifetime.Token);
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { return; }
+        try
+        {
+            if (version != _applyVersion || !CanControl || SelectedEndpoint is null) return;
+            ApplySelectedState(Balance, IsMonoEnabled);
+            ClearError();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+        { SetError(exception.Message); }
+        finally { _audioStateGate.Release(); }
     }
 
     public async Task ImportEqProfileAsync(string fileName, string content)
@@ -376,7 +440,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         try
         {
             IReadOnlyList<AudioEndpoint> values;
-            try { values = await _endpoints.GetActiveRenderEndpointsAsync(_lifetime.Token); }
+            try
+            {
+                values = await _endpoints.GetActiveRenderEndpointsAsync(_lifetime.Token);
+                values = values.Select(endpoint => endpoint with
+                {
+                    IsEqualizerApoEnabled = _equalizerApo.GetStatus(endpoint.Id).IsReady
+                }).ToArray();
+            }
             catch (COMException exception)
             {
                 SetError($"Audio endpoint error (0x{exception.HResult:X8})");
@@ -469,9 +540,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private void LoadBalance()
     {
-        Balance = SelectedEndpoint is not null &&
-                  _settings.EndpointPreferences.TryGetValue(SelectedEndpoint.Id, out EndpointPreferences? preference)
-            ? Math.Clamp(preference.Balance, -100, 100) : 0;
+        EndpointPreferences? preference = CurrentPreferences;
+        Balance = preference is null ? 0 : Math.Clamp(preference.Balance, -100, 100);
+        _leftLevelPercent = preference is null ? 100 : Math.Clamp(preference.LeftLevelPercent, 0, 200);
+        _rightLevelPercent = preference is null ? 100 : Math.Clamp(preference.RightLevelPercent, 0, 200);
+        OnPropertyChanged(nameof(LeftLevelValue));
+        OnPropertyChanged(nameof(RightLevelValue));
+        OnPropertyChanged(nameof(LeftLevelLabel));
+        OnPropertyChanged(nameof(RightLevelLabel));
         RaiseEqProfileProperties();
     }
 
@@ -491,7 +567,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         if (SelectedEndpoint is null) throw new InvalidOperationException("No output is selected");
         if (!_settings.EndpointPreferences.TryGetValue(SelectedEndpoint.Id, out EndpointPreferences? preference))
         {
-            preference = new EndpointPreferences { Balance = Balance };
+            preference = new EndpointPreferences
+            {
+                Balance = Balance,
+                LeftLevelPercent = _leftLevelPercent,
+                RightLevelPercent = _rightLevelPercent
+            };
             _settings.EndpointPreferences[SelectedEndpoint.Id] = preference;
         }
         return preference;
@@ -502,7 +583,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         if (SelectedEndpoint is null) throw new InvalidOperationException("No output is selected");
         EndpointPreferences? preference = CurrentPreferences;
         _equalizerApo.Apply(SelectedEndpoint.Id, balance, monoEnabled,
-                            preference?.EqProfileContent, preference?.IsEqProfileEnabled == true);
+                            preference?.EqProfileContent, preference?.IsEqProfileEnabled == true,
+                            IsAdvancedEnabled, preference?.LeftLevelPercent ?? 100,
+                            preference?.RightLevelPercent ?? 100);
     }
 
     private void RaiseEqProfileProperties()

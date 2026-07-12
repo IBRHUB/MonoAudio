@@ -43,12 +43,15 @@ public sealed class EqualizerApoService
     }
 
     public void Apply(string endpointId, int balance, bool monoEnabled = false,
-                      string? eqProfileContent = null, bool eqProfileEnabled = false)
+                      string? eqProfileContent = null, bool eqProfileEnabled = false,
+                      bool advancedEnabled = false, int leftLevelPercent = 100,
+                      int rightLevelPercent = 100)
     {
         EqualizerApoStatus status = GetStatus(endpointId);
         if (!status.IsReady) throw new InvalidOperationException(status.Message);
         _config.EnsureInclude();
-        _config.WriteState(endpointId, balance, monoEnabled, eqProfileContent, eqProfileEnabled);
+        _config.WriteState(endpointId, balance, monoEnabled, eqProfileContent, eqProfileEnabled,
+                           advancedEnabled, leftLevelPercent, rightLevelPercent);
     }
 
     public void Reset(string endpointId) => Apply(endpointId, 0);

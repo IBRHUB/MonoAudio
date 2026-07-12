@@ -3,12 +3,14 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:animatedvisuals="using:Microsoft.UI.Xaml.Controls.AnimatedVisuals"
+    xmlns:converters="using:Auralis.App.Converters"
     Title="Auralis">
     <Border x:Name="ContentRoot"
             Background="{StaticResource MonoSurfaceBrush}"
             BorderBrush="{StaticResource MonoBorderBrush}"
             BorderThickness="1" CornerRadius="8">
         <Border.Resources>
+            <converters:ApoIconBrushConverter x:Key="ApoIconBrushConverter" />
             <Storyboard x:Name="PageTransitionStoryboard">
                 <DoubleAnimation Storyboard.TargetName="Translation"
                                  Storyboard.TargetProperty="X"
@@ -119,6 +121,52 @@
                                         ValueChanged="BalanceSlider_ValueChanged" DoubleTapped="BalanceSlider_DoubleTapped"
                                         AutomationProperties.Name="Left and right balance" />
                             </Grid>
+                            <StackPanel x:Name="AdvancedPanel" Visibility="Collapsed" Opacity="0"
+                                        Spacing="12" Padding="0,4,0,0">
+                                <Border Height="1" Background="{StaticResource MonoDividerBrush}" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Right" FontWeight="SemiBold" />
+                                    <TextBlock Grid.Column="1" Text="{Binding RightLevelLabel}"
+                                               Foreground="{StaticResource MonoSecondaryTextBrush}" />
+                                </Grid>
+                                <Grid>
+                                    <Border Width="2" Height="10" HorizontalAlignment="Center"
+                                            Background="{StaticResource MonoAccentBrush}"
+                                            Opacity="0.7" IsHitTestVisible="False" />
+                                    <Slider x:Name="RightLevelSlider" Minimum="0" Maximum="200"
+                                            StepFrequency="1" TickFrequency="25" TickPlacement="Outside"
+                                            SnapsTo="StepValues" Value="{Binding RightLevelValue, Mode=OneWay}"
+                                            IsEnabled="{Binding CanControl}"
+                                            ValueChanged="RightLevelSlider_ValueChanged"
+                                            DoubleTapped="RightLevelSlider_DoubleTapped"
+                                            AutomationProperties.Name="Right channel level" />
+                                </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Left" FontWeight="SemiBold" />
+                                    <TextBlock Grid.Column="1" Text="{Binding LeftLevelLabel}"
+                                               Foreground="{StaticResource MonoSecondaryTextBrush}" />
+                                </Grid>
+                                <Grid>
+                                    <Border Width="2" Height="10" HorizontalAlignment="Center"
+                                            Background="{StaticResource MonoAccentBrush}"
+                                            Opacity="0.7" IsHitTestVisible="False" />
+                                    <Slider x:Name="LeftLevelSlider" Minimum="0" Maximum="200"
+                                            StepFrequency="1" TickFrequency="25" TickPlacement="Outside"
+                                            SnapsTo="StepValues" Value="{Binding LeftLevelValue, Mode=OneWay}"
+                                            IsEnabled="{Binding CanControl}"
+                                            ValueChanged="LeftLevelSlider_ValueChanged"
+                                            DoubleTapped="LeftLevelSlider_DoubleTapped"
+                                            AutomationProperties.Name="Left channel level" />
+                                </Grid>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 
@@ -173,7 +221,8 @@
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition />
                                         </Grid.ColumnDefinitions>
-                                        <FontIcon Glyph="&#xE7F5;" FontSize="18" />
+                                        <FontIcon Glyph="&#xE7F5;" FontSize="18"
+                                                  Foreground="{Binding IsEqualizerApoEnabled, Converter={StaticResource ApoIconBrushConverter}}" />
                                         <StackPanel Grid.Column="1" Spacing="2">
                                             <TextBlock Text="{Binding FriendlyName}" TextWrapping="WrapWholeWords" />
                                             <TextBlock Text="{Binding FormatSummary}" FontSize="12"
@@ -309,9 +358,24 @@
 
             <Border Grid.Row="2" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                     BorderThickness="0,1,0,0">
-                <Grid Padding="12,6">
+                <Grid Padding="12,6" ColumnSpacing="6" HorizontalAlignment="Right">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ToggleButton x:Name="AdvancedButton" Width="34" Height="34"
+                                  MinWidth="0" MinHeight="0" Padding="0"
+                                  Background="Transparent" BorderThickness="0" CornerRadius="6"
+                                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                  IsChecked="{Binding IsAdvancedEnabled, Mode=OneWay}"
+                                  Click="Advanced_Click" AutomationProperties.Name="Advanced controls">
+                        <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE9E9;" FontSize="17" />
+                        <ToolTipService.ToolTip>
+                            <ToolTip Content="Advanced controls" />
+                        </ToolTipService.ToolTip>
+                    </ToggleButton>
                     <Button x:Name="SettingsButton" Style="{StaticResource IconButtonStyle}"
-                            HorizontalAlignment="Right" Click="Settings_Click"
+                            Grid.Column="1" HorizontalAlignment="Right" Click="Settings_Click"
                             PointerEntered="IconButton_PointerEntered"
                             PointerExited="IconButton_PointerExited"
                             PointerPressed="IconButton_PointerPressed"

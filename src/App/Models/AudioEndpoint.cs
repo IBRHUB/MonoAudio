@@ -10,7 +10,8 @@ public sealed record AudioEndpoint(
     uint SampleRate,
     bool IsDefaultMultimedia,
     bool IsDefaultCommunications,
-    EndpointSupportStatus SupportStatus)
+    EndpointSupportStatus SupportStatus,
+    bool IsEqualizerApoEnabled = false)
 {
     public string FormatSummary => ChannelCount == 0 || SampleRate == 0
         ? "Format unavailable"

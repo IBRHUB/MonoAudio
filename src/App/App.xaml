@@ -19,6 +19,7 @@
             <SolidColorBrush x:Key="MonoSecondaryTextBrush" Color="#FF949494" />
             <SolidColorBrush x:Key="MonoDisabledBrush" Color="#FF565657" />
             <SolidColorBrush x:Key="MonoIconBrush" Color="#FFE5E5E5" />
+            <SolidColorBrush x:Key="ApoDisabledIconBrush" Color="#FFFF4D4D" />
             <LinearGradientBrush x:Key="MonoAccentGradientBrush" StartPoint="0,0" EndPoint="1,1">
                 <GradientStop Color="#FF019CFE" Offset="0" />
                 <GradientStop Color="#FF0966A1" Offset="1" />

@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.ComponentModel;
+using System.Diagnostics;
 using Microsoft.UI;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Windowing;
@@ -20,10 +21,11 @@ public sealed partial class BalanceFlyoutWindow : Window
 {
     private const int FlyoutWidth = 372;
     private const int HomeHeight = 420;
+    private const int AdvancedHomeHeight = 592;
     private const int DevicesHeight = 456;
     private const int SettingsHeight = 500;
-    private static readonly TimeSpan OpenDuration = TimeSpan.FromMilliseconds(180);
-    private static readonly TimeSpan CloseDuration = TimeSpan.FromMilliseconds(140);
+    private static readonly TimeSpan OpenDuration = TimeSpan.FromMilliseconds(380);
+    private static readonly TimeSpan CloseDuration = TimeSpan.FromMilliseconds(300);
     private readonly AppWindow _appWindow;
     private readonly nint _windowHandle;
     private FlyoutState _state = FlyoutState.Hidden;
@@ -31,6 +33,10 @@ public sealed partial class BalanceFlyoutWindow : Window
     private WindowActivationState _activationState = WindowActivationState.Deactivated;
     private int _transitionVersion;
     private bool _allowClose;
+    private bool _advancedExpanded;
+    private int _resizeVersion;
+    private Windows.Graphics.RectInt32 _restingBounds;
+    private bool _restoringEndpointSelection;
 
     public BalanceFlyoutWindow(MainViewModel viewModel)
     {
@@ -41,6 +47,7 @@ public sealed partial class BalanceFlyoutWindow : Window
         root.DataContext = viewModel;
         viewModel.PropertyChanged += ViewModel_PropertyChanged;
         ElementCompositionPreview.SetIsTranslationEnabled(ContentRoot, true);
+        ElementCompositionPreview.SetIsTranslationEnabled(AdvancedPanel, true);
         _windowHandle = WindowNative.GetWindowHandle(this);
         var id = Win32Interop.GetWindowIdFromWindow(_windowHandle);
         _appWindow = AppWindow.GetFromWindowId(id);
@@ -48,10 +55,11 @@ public sealed partial class BalanceFlyoutWindow : Window
         _appWindow.IsShownInSwitchers = false;
         if (_appWindow.Presenter is OverlappedPresenter presenter)
         {
-            presenter.SetBorderAndTitleBar(false, false);
+            presenter.SetBorderAndTitleBar(true, false);
             presenter.IsResizable = false;
             presenter.IsMaximizable = false;
             presenter.IsMinimizable = false;
+            presenter.IsAlwaysOnTop = true;
         }
 
         try { SystemBackdrop = new DesktopAcrylicBackdrop(); }
@@ -68,6 +76,7 @@ public sealed partial class BalanceFlyoutWindow : Window
     public void ShowFlyout()
     {
         SynchronizeBalanceControls();
+        SynchronizeAdvancedControls(false);
         int version = ++_transitionVersion;
         if (_state is FlyoutState.Visible or FlyoutState.Showing)
         {
@@ -77,10 +86,13 @@ public sealed partial class BalanceFlyoutWindow : Window
 
         MoveToCurrentWorkArea();
         _state = FlyoutState.Showing;
+        int hiddenOffset = _restingBounds.Height + 12;
+        _appWindow.Move(new Windows.Graphics.PointInt32(
+            _restingBounds.X, _restingBounds.Y + hiddenOffset));
         _appWindow.Show();
         NativeMethods.UseRoundedWindowCorners(_windowHandle);
         Activate();
-        AnimateWindow(new Vector3(0, 24, 0), Vector3.Zero, 0, 1, OpenDuration, version, FlyoutState.Visible);
+        AnimateWindow(hiddenOffset, 0, OpenDuration, version, FlyoutState.Visible);
     }
 
     public void ToggleFlyout()
@@ -101,7 +113,8 @@ public sealed partial class BalanceFlyoutWindow : Window
         if (_state is FlyoutState.Hidden or FlyoutState.Hiding) return;
         int version = ++_transitionVersion;
         _state = FlyoutState.Hiding;
-        AnimateWindow(Vector3.Zero, new Vector3(0, -18, 0), 1, 0, CloseDuration, version, FlyoutState.Hidden);
+        AnimateWindow(0, _restingBounds.Height + 12,
+                      CloseDuration, version, FlyoutState.Hidden);
     }
 
     public void ForceClose()
@@ -117,41 +130,38 @@ public sealed partial class BalanceFlyoutWindow : Window
         DisplayArea area = DisplayArea.GetFromPoint(pointer, DisplayAreaFallback.Nearest);
         Windows.Graphics.RectInt32 work = area.WorkArea;
         int height = HeightForPage(_page);
-        _appWindow.MoveAndResize(new Windows.Graphics.RectInt32(
+        _restingBounds = new Windows.Graphics.RectInt32(
             work.X + work.Width - FlyoutWidth - 12,
             work.Y + work.Height - height - 12,
             FlyoutWidth,
-            height));
+            height);
+        _appWindow.MoveAndResize(_restingBounds);
     }
 
-    private async void AnimateWindow(Vector3 from, Vector3 to, float opacityFrom, float opacityTo,
-                                     TimeSpan duration, int version, FlyoutState completedState)
+    private async void AnimateWindow(int startOffset, int endOffset, TimeSpan duration,
+                                     int version, FlyoutState completedState)
     {
-        Microsoft.UI.Composition.Visual visual = ElementCompositionPreview.GetElementVisual(ContentRoot);
-        Compositor compositor = visual.Compositor;
-        visual.StopAnimation("Translation");
-        visual.StopAnimation("Opacity");
-        visual.Properties.InsertVector3("Translation", from);
-        visual.Opacity = opacityFrom;
-
-        Vector3KeyFrameAnimation translation = compositor.CreateVector3KeyFrameAnimation();
-        translation.Duration = duration;
-        translation.InsertKeyFrame(1, to, compositor.CreateCubicBezierEasingFunction(
-            new Vector2(0.1f, 0.9f), new Vector2(0.2f, 1.0f)));
-        ScalarKeyFrameAnimation opacity = compositor.CreateScalarKeyFrameAnimation();
-        opacity.Duration = duration;
-        opacity.InsertKeyFrame(1, opacityTo);
-        visual.StartAnimation("Translation", translation);
-        visual.StartAnimation("Opacity", opacity);
-
-        await Task.Delay(duration);
+        var stopwatch = Stopwatch.StartNew();
+        while (stopwatch.Elapsed < duration)
+        {
+            if (version != _transitionVersion) return;
+            double progress = Math.Clamp(stopwatch.Elapsed.TotalMilliseconds /
+                                         duration.TotalMilliseconds, 0, 1);
+            double eased = progress * progress * (3 - 2 * progress);
+            int offset = (int)Math.Round(startOffset + (endOffset - startOffset) * eased);
+            _appWindow.Move(new Windows.Graphics.PointInt32(
+                _restingBounds.X, _restingBounds.Y + offset));
+            await Task.Delay(8);
+        }
         if (version != _transitionVersion) return;
-        visual.StopAnimation("Translation");
-        visual.StopAnimation("Opacity");
-        visual.Properties.InsertVector3("Translation", to);
-        visual.Opacity = opacityTo;
+        _appWindow.Move(new Windows.Graphics.PointInt32(
+            _restingBounds.X, _restingBounds.Y + endOffset));
         _state = completedState;
-        if (completedState == FlyoutState.Hidden) _appWindow.Hide();
+        if (completedState == FlyoutState.Hidden)
+        {
+            _appWindow.Hide();
+            _appWindow.Move(new Windows.Graphics.PointInt32(_restingBounds.X, _restingBounds.Y));
+        }
     }
 
     private void NavigateTo(FlyoutPage page)
@@ -177,11 +187,11 @@ public sealed partial class BalanceFlyoutWindow : Window
         }
     }
 
-    private static int HeightForPage(FlyoutPage page) => page switch
+    private int HeightForPage(FlyoutPage page) => page switch
     {
         FlyoutPage.Devices => DevicesHeight,
         FlyoutPage.Settings => SettingsHeight,
-        _ => HomeHeight
+        _ => _advancedExpanded ? AdvancedHomeHeight : HomeHeight
     };
 
     private void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
@@ -221,13 +231,17 @@ public sealed partial class BalanceFlyoutWindow : Window
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is not (nameof(MainViewModel.Balance) or nameof(MainViewModel.BalanceValue))) return;
         if (!DispatcherQueue.HasThreadAccess)
         {
-            DispatcherQueue.TryEnqueue(SynchronizeBalanceControls);
+            DispatcherQueue.TryEnqueue(() => ViewModel_PropertyChanged(sender, e));
             return;
         }
-        SynchronizeBalanceControls();
+        if (e.PropertyName is nameof(MainViewModel.Balance) or nameof(MainViewModel.BalanceValue))
+            SynchronizeBalanceControls();
+        else if (e.PropertyName == nameof(MainViewModel.IsAdvancedEnabled))
+            SynchronizeAdvancedControls(true);
+        else if (e.PropertyName is nameof(MainViewModel.LeftLevelValue) or nameof(MainViewModel.RightLevelValue))
+            SynchronizeChannelLevelControls();
     }
 
     private void SynchronizeBalanceControls()
@@ -243,12 +257,127 @@ public sealed partial class BalanceFlyoutWindow : Window
         await ViewModel.RequestBalanceAsync(0, true);
     }
 
+    private async void Advanced_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is ToggleButton toggle)
+            await ViewModel.SetAdvancedEnabledAsync(toggle.IsChecked == true);
+    }
+
+    private async void RightLevelSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (ViewModel.IsInitialized && RightLevelSlider.IsEnabled &&
+            Math.Abs(e.NewValue - ViewModel.RightLevelValue) >= 1)
+            await ViewModel.RequestRightLevelAsync((int)Math.Round(e.NewValue));
+    }
+
+    private async void LeftLevelSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (ViewModel.IsInitialized && LeftLevelSlider.IsEnabled &&
+            Math.Abs(e.NewValue - ViewModel.LeftLevelValue) >= 1)
+            await ViewModel.RequestLeftLevelAsync((int)Math.Round(e.NewValue));
+    }
+
+    private async void RightLevelSlider_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        e.Handled = true;
+        await ViewModel.RequestRightLevelAsync(100);
+    }
+
+    private async void LeftLevelSlider_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        e.Handled = true;
+        await ViewModel.RequestLeftLevelAsync(100);
+    }
+
+    private void SynchronizeChannelLevelControls()
+    {
+        if (Math.Abs(RightLevelSlider.Value - ViewModel.RightLevelValue) >= 0.5)
+            RightLevelSlider.Value = ViewModel.RightLevelValue;
+        if (Math.Abs(LeftLevelSlider.Value - ViewModel.LeftLevelValue) >= 0.5)
+            LeftLevelSlider.Value = ViewModel.LeftLevelValue;
+    }
+
+    private void SynchronizeAdvancedControls(bool animate)
+    {
+        bool expanded = ViewModel.IsAdvancedEnabled;
+        AdvancedButton.IsChecked = expanded;
+        SynchronizeChannelLevelControls();
+        if (_advancedExpanded == expanded)
+        {
+            AdvancedPanel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+            AdvancedPanel.Opacity = expanded ? 1 : 0;
+            return;
+        }
+        _advancedExpanded = expanded;
+        if (animate && _page == FlyoutPage.Home && _state is FlyoutState.Visible or FlyoutState.Showing)
+            _ = AnimateAdvancedStateAsync(expanded);
+        else
+        {
+            AdvancedPanel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+            AdvancedPanel.Opacity = expanded ? 1 : 0;
+        }
+    }
+
+    private async Task AnimateAdvancedStateAsync(bool expanded)
+    {
+        int version = ++_resizeVersion;
+        if (expanded) AdvancedPanel.Visibility = Visibility.Visible;
+        Microsoft.UI.Composition.Visual panelVisual = ElementCompositionPreview.GetElementVisual(AdvancedPanel);
+        Compositor compositor = panelVisual.Compositor;
+        panelVisual.StopAnimation("Translation");
+        panelVisual.StopAnimation("Opacity");
+        panelVisual.Properties.InsertVector3("Translation", new Vector3(0, expanded ? -10 : 0, 0));
+        panelVisual.Opacity = expanded ? 0 : 1;
+        var translation = compositor.CreateVector3KeyFrameAnimation();
+        translation.Duration = TimeSpan.FromMilliseconds(210);
+        translation.InsertKeyFrame(1, new Vector3(0, expanded ? 0 : -8, 0));
+        var opacity = compositor.CreateScalarKeyFrameAnimation();
+        opacity.Duration = TimeSpan.FromMilliseconds(expanded ? 180 : 120);
+        opacity.InsertKeyFrame(1, expanded ? 1 : 0);
+        panelVisual.StartAnimation("Translation", translation);
+        panelVisual.StartAnimation("Opacity", opacity);
+
+        NativeMethods.GetCursorPosition(out Windows.Graphics.PointInt32 pointer);
+        Windows.Graphics.RectInt32 work = DisplayArea.GetFromPoint(pointer, DisplayAreaFallback.Nearest).WorkArea;
+        int from = expanded ? HomeHeight : AdvancedHomeHeight;
+        int to = expanded ? AdvancedHomeHeight : HomeHeight;
+        const int frames = 14;
+        for (int frame = 1; frame <= frames; frame++)
+        {
+            if (version != _resizeVersion) return;
+            double progress = frame / (double)frames;
+            double eased = 1 - Math.Pow(1 - progress, 3);
+            int height = (int)Math.Round(from + (to - from) * eased);
+            _appWindow.MoveAndResize(new Windows.Graphics.RectInt32(
+                work.X + work.Width - FlyoutWidth - 12,
+                work.Y + work.Height - height - 12,
+                FlyoutWidth, height));
+            await Task.Delay(15);
+        }
+        _restingBounds = new Windows.Graphics.RectInt32(
+            work.X + work.Width - FlyoutWidth - 12,
+            work.Y + work.Height - to - 12,
+            FlyoutWidth, to);
+        if (version == _resizeVersion && !expanded)
+            AdvancedPanel.Visibility = Visibility.Collapsed;
+    }
+
     private void Output_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (ViewModel.CanAcceptEndpointSelection && sender is ListView list &&
-            list.SelectedItem is AudioEndpoint endpoint && endpoint != ViewModel.SelectedEndpoint)
+        if (_restoringEndpointSelection) return;
+        if (!ViewModel.CanAcceptEndpointSelection || sender is not ListView list ||
+            list.SelectedItem is not AudioEndpoint endpoint) return;
+        if (!endpoint.IsEqualizerApoEnabled)
+        {
+            _restoringEndpointSelection = true;
+            try { list.SelectedItem = ViewModel.SelectedEndpoint; }
+            finally { _restoringEndpointSelection = false; }
+            ViewModel.OpenDeviceSelector();
+            return;
+        }
+        if (endpoint != ViewModel.SelectedEndpoint)
             ViewModel.SelectedEndpoint = endpoint;
-        if (sender is ListView && ViewModel.SelectedEndpoint is not null) NavigateTo(FlyoutPage.Home);
+        NavigateTo(FlyoutPage.Home);
     }
 
     private void Output_Click(object sender, RoutedEventArgs e) => NavigateTo(FlyoutPage.Devices);

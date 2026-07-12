@@ -24,8 +24,8 @@ public sealed class SettingsService
             if (!File.Exists(_path)) return new AppSettings();
             await using var stream = File.OpenRead(_path);
             var settings = await JsonSerializer.DeserializeAsync<AppSettings>(stream, JsonOptions, cancellationToken);
-            if (settings is null || settings.SchemaVersion is < 2 or > 3) return new AppSettings();
-            settings.SchemaVersion = 3;
+            if (settings is null || settings.SchemaVersion is < 2 or > 4) return new AppSettings();
+            settings.SchemaVersion = 4;
             return settings;
         }
         catch (JsonException) { return new AppSettings(); }
