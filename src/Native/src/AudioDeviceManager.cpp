@@ -69,7 +69,7 @@ AudioDeviceManager::~AudioDeviceManager() {
     if (ownsComInitialization_) CoUninitialize();
 }
 
-HRESULT AudioDeviceManager::Initialize(MonoAudioDeviceChangedCallback callback,
+HRESULT AudioDeviceManager::Initialize(AuralisDeviceChangedCallback callback,
                                        void* context) noexcept {
     const HRESULT comResult = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     if (SUCCEEDED(comResult)) ownsComInitialization_ = true;
@@ -84,7 +84,7 @@ HRESULT AudioDeviceManager::Initialize(MonoAudioDeviceChangedCallback callback,
     return result;
 }
 
-HRESULT AudioDeviceManager::Enumerate(MonoAudioEndpointInfo** endpoints,
+HRESULT AudioDeviceManager::Enumerate(AuralisEndpointInfo** endpoints,
                                       std::uint32_t* count) noexcept {
     if (endpoints == nullptr || count == nullptr) return E_POINTER;
     *endpoints = nullptr; *count = 0;
@@ -123,12 +123,12 @@ HRESULT AudioDeviceManager::Enumerate(MonoAudioEndpointInfo** endpoints,
                               id == defaultMultimedia, id == defaultCommunications});
         }
         if (values.empty()) return S_OK;
-        auto resultArray = new MonoAudioEndpointInfo[values.size()]{};
+        auto resultArray = new AuralisEndpointInfo[values.size()]{};
         try {
             for (std::size_t index = 0; index < values.size(); ++index) {
                 const auto& value = values[index];
                 const auto supportStatus = value.channels == 0
-                    ? MonoAudioSupport_Unknown : MonoAudioSupport_Supported;
+                    ? AuralisSupport_Unknown : AuralisSupport_Supported;
                 resultArray[index] = {Duplicate(value.id.c_str()), Duplicate(value.name.c_str()),
                                       value.state, value.channels, value.sampleRate,
                                       value.isDefaultMultimedia, value.isDefaultCommunications,

@@ -15,8 +15,8 @@ public:
     AudioDeviceManager(const AudioDeviceManager&) = delete;
     AudioDeviceManager& operator=(const AudioDeviceManager&) = delete;
 
-    HRESULT Initialize(MonoAudioDeviceChangedCallback callback, void* context) noexcept;
-    HRESULT Enumerate(MonoAudioEndpointInfo** endpoints, std::uint32_t* count) noexcept;
+    HRESULT Initialize(AuralisDeviceChangedCallback callback, void* context) noexcept;
+    HRESULT Enumerate(AuralisEndpointInfo** endpoints, std::uint32_t* count) noexcept;
 private:
     Microsoft::WRL::ComPtr<IMMDeviceEnumerator> enumerator_;
     DeviceNotificationClient* notificationClient_{};

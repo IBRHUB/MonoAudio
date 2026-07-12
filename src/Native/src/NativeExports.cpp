@@ -10,7 +10,7 @@ std::mutex managerMutex;
 std::unique_ptr<monoaudio::native::AudioDeviceManager> manager;
 }
 
-HRESULT __stdcall MonoAudio_Initialize(MonoAudioDeviceChangedCallback callback, void* context) noexcept {
+HRESULT __stdcall Auralis_Initialize(AuralisDeviceChangedCallback callback, void* context) noexcept {
     std::scoped_lock lock(managerMutex);
     if (manager) return HRESULT_FROM_WIN32(ERROR_ALREADY_INITIALIZED);
     std::unique_ptr<monoaudio::native::AudioDeviceManager> candidate(
@@ -22,18 +22,18 @@ HRESULT __stdcall MonoAudio_Initialize(MonoAudioDeviceChangedCallback callback, 
     return S_OK;
 }
 
-void __stdcall MonoAudio_Shutdown() noexcept {
+void __stdcall Auralis_Shutdown() noexcept {
     std::scoped_lock lock(managerMutex);
     manager.reset();
 }
 
-HRESULT __stdcall MonoAudio_EnumerateRenderEndpoints(MonoAudioEndpointInfo** endpoints,
+HRESULT __stdcall Auralis_EnumerateRenderEndpoints(AuralisEndpointInfo** endpoints,
                                                      std::uint32_t* count) noexcept {
     std::scoped_lock lock(managerMutex);
     return manager ? manager->Enumerate(endpoints, count) : CO_E_NOTINITIALIZED;
 }
 
-void __stdcall MonoAudio_FreeEndpointInfos(MonoAudioEndpointInfo* endpoints,
+void __stdcall Auralis_FreeEndpointInfos(AuralisEndpointInfo* endpoints,
                                            std::uint32_t count) noexcept {
     if (!endpoints) return;
     for (std::uint32_t index = 0; index < count; ++index) {

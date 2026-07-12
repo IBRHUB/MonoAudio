@@ -75,31 +75,31 @@ internal static partial class NativeMethods
         _ = DwmSetWindowAttribute(window, DwmBorderColor, ref borderColor, sizeof(uint));
     }
 
-    [LibraryImport(LibraryName, EntryPoint = "MonoAudio_Initialize")]
+    [LibraryImport(LibraryName, EntryPoint = "Auralis_Initialize")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]
     internal static partial int Initialize(nint callback, nint context);
 
-    [LibraryImport(LibraryName, EntryPoint = "MonoAudio_Shutdown")]
+    [LibraryImport(LibraryName, EntryPoint = "Auralis_Shutdown")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]
     internal static partial void Shutdown();
 
-    [LibraryImport(LibraryName, EntryPoint = "MonoAudio_EnumerateRenderEndpoints")]
+    [LibraryImport(LibraryName, EntryPoint = "Auralis_EnumerateRenderEndpoints")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]
     internal static partial int EnumerateRenderEndpoints(out nint endpoints, out uint count);
 
-    [LibraryImport(LibraryName, EntryPoint = "MonoAudio_FreeEndpointInfos")]
+    [LibraryImport(LibraryName, EntryPoint = "Auralis_FreeEndpointInfos")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]
     internal static partial void FreeEndpointInfos(nint endpoints, uint count);
 
-    [LibraryImport(LibraryName, EntryPoint = "MonoAudio_CreateTrayIcon", StringMarshalling = StringMarshalling.Utf16)]
+    [LibraryImport(LibraryName, EntryPoint = "Auralis_CreateTrayIcon", StringMarshalling = StringMarshalling.Utf16)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]
     internal static partial int CreateTrayIcon(string tooltip, nint callback, nint context);
 
-    [LibraryImport(LibraryName, EntryPoint = "MonoAudio_UpdateTrayIcon", StringMarshalling = StringMarshalling.Utf16)]
+    [LibraryImport(LibraryName, EntryPoint = "Auralis_UpdateTrayIcon", StringMarshalling = StringMarshalling.Utf16)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]
     internal static partial int UpdateTrayIcon(string tooltip, uint active, uint enabled);
 
-    [LibraryImport(LibraryName, EntryPoint = "MonoAudio_DestroyTrayIcon")]
+    [LibraryImport(LibraryName, EntryPoint = "Auralis_DestroyTrayIcon")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]
     internal static partial void DestroyTrayIcon();
 }

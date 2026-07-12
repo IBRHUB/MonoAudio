@@ -21,7 +21,7 @@ so audio present on only one side remains audible from both sides.
 - .NET 10 and Visual Studio 2022 C++ Build Tools for development
 
 Auralis preserves the user's existing `config.txt`. It appends one marked include block
-and owns only the files under `config\MonoAudio`.
+and owns only the files under `config\Auralis`.
 
 ## Import a Squiglink EQ profile
 

@@ -9,7 +9,7 @@ namespace monoaudio::native {
 
 class DeviceNotificationClient final : public IMMNotificationClient {
 public:
-    DeviceNotificationClient(MonoAudioDeviceChangedCallback callback, void* context) noexcept;
+    DeviceNotificationClient(AuralisDeviceChangedCallback callback, void* context) noexcept;
 
     ULONG STDMETHODCALLTYPE AddRef() noexcept override;
     ULONG STDMETHODCALLTYPE Release() noexcept override;
@@ -23,10 +23,10 @@ public:
                                                      const PROPERTYKEY key) noexcept override;
 
 private:
-    void Notify(MonoAudioDeviceEvent eventType, LPCWSTR deviceId) const noexcept;
+    void Notify(AuralisDeviceEvent eventType, LPCWSTR deviceId) const noexcept;
 
     std::atomic<ULONG> references_{1};
-    MonoAudioDeviceChangedCallback callback_{};
+    AuralisDeviceChangedCallback callback_{};
     void* context_{};
 };
 

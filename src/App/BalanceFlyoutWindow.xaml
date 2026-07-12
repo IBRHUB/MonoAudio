@@ -56,13 +56,13 @@
 
                     <Border Style="{StaticResource SectionDividerStyle}" Padding="4,12,4,16">
                         <StackPanel Spacing="12">
-                            <ToggleButton x:Name="MonoAudioButton"
+                            <ToggleButton x:Name="MonoButton"
                                           HorizontalAlignment="Stretch"
                                           HorizontalContentAlignment="Stretch"
                                           Padding="12,8"
                                           IsEnabled="{Binding CanControl}"
                                           IsChecked="{Binding IsMonoEnabled, Mode=OneWay}"
-                                          Click="MonoAudio_Click"
+                                          Click="Mono_Click"
                                           AutomationProperties.Name="Mono audio">
                                 <Grid ColumnSpacing="10">
                                     <Grid.ColumnDefinitions>

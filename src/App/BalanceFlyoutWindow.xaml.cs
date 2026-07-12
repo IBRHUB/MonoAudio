@@ -234,7 +234,7 @@ public sealed partial class BalanceFlyoutWindow : Window
     private void ConfigureApo_Click(object sender, RoutedEventArgs e) => ViewModel.OpenDeviceSelector();
     private void OpenEqualizer_Click(object sender, RoutedEventArgs e) =>
         OpenEqualizerRequested?.Invoke(this, EventArgs.Empty);
-    private async void MonoAudio_Click(object sender, RoutedEventArgs e)
+    private async void Mono_Click(object sender, RoutedEventArgs e)
     {
         if (sender is ToggleButton toggle)
             await ViewModel.SetMonoEnabledAsync(toggle.IsChecked == true);

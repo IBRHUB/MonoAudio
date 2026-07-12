@@ -8,14 +8,14 @@
 #include <string>
 
 namespace {
-constexpr wchar_t kWindowClass[] = L"MonoAudio.TrayWindow";
+constexpr wchar_t kWindowClass[] = L"Auralis.TrayWindow";
 constexpr UINT kTrayMessage = WM_APP + 42;
 constexpr UINT kIconId = 1;
 const GUID kTrayGuid = {0xAC2A3DD9, 0x0B03, 0x479A, {0x84, 0xA4, 0xEB, 0x26, 0x48, 0xAE, 0x31, 0x3A}};
 
 class TrayIcon final {
 public:
-    TrayIcon(MonoAudioTrayCommandCallback callback, void* context) noexcept
+    TrayIcon(AuralisTrayCommandCallback callback, void* context) noexcept
         : callback_(callback), context_(context), taskbarCreated_(RegisterWindowMessageW(L"TaskbarCreated")) {}
     ~TrayIcon() { Destroy(); }
 
@@ -77,30 +77,30 @@ private:
         return S_OK;
     }
 
-    void Notify(MonoAudioTrayCommand command) const noexcept {
+    void Notify(AuralisTrayCommand command) const noexcept {
         if (callback_) callback_(command, context_);
     }
 
     void ShowMenu() noexcept {
         HMENU menu = CreatePopupMenu();
         if (!menu) return;
-        AppendMenuW(menu, MF_STRING, MonoAudioTray_Open, L"Open Auralis");
+        AppendMenuW(menu, MF_STRING, AuralisTray_Open, L"Open Auralis");
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(menu, MF_STRING | (enabled_ ? 0 : MF_GRAYED),
-                    MonoAudioTray_CenterBalance, L"Center balance");
-        AppendMenuW(menu, MF_STRING, MonoAudioTray_ToggleProcessing,
+                    AuralisTray_CenterBalance, L"Center balance");
+        AppendMenuW(menu, MF_STRING, AuralisTray_ToggleProcessing,
                     enabled_ ? L"Disable audio processing" : L"Enable audio processing");
-        AppendMenuW(menu, MF_STRING, MonoAudioTray_Settings, L"Settings");
+        AppendMenuW(menu, MF_STRING, AuralisTray_Settings, L"Settings");
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(menu, MF_STRING, MonoAudioTray_Exit, L"Exit");
+        AppendMenuW(menu, MF_STRING, AuralisTray_Exit, L"Exit");
         POINT point{};
         GetCursorPos(&point);
         SetForegroundWindow(window_);
         const UINT command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
                                             point.x, point.y, 0, window_, nullptr);
         DestroyMenu(menu);
-        if (command >= MonoAudioTray_Open && command <= MonoAudioTray_ToggleProcessing)
-            Notify(static_cast<MonoAudioTrayCommand>(command));
+        if (command >= AuralisTray_Open && command <= AuralisTray_ToggleProcessing)
+            Notify(static_cast<AuralisTrayCommand>(command));
     }
 
     void SetIcon(bool active, bool enabled) noexcept {
@@ -195,7 +195,7 @@ private:
             // NOTIFYICON_VERSION_4 reports one semantic activation notification.
             // Handling the legacy mouse-up message too can toggle the flyout twice.
             if (event == NIN_SELECT || event == NIN_KEYSELECT)
-                self->Notify(MonoAudioTray_Open);
+                self->Notify(AuralisTray_Open);
             else if (event == WM_CONTEXTMENU)
                 self->ShowMenu();
             return 0;
@@ -204,7 +204,7 @@ private:
     }
 
     HWND window_{};
-    MonoAudioTrayCommandCallback callback_{};
+    AuralisTrayCommandCallback callback_{};
     void* context_{};
     UINT taskbarCreated_{};
     bool active_{};
@@ -217,8 +217,8 @@ std::mutex trayMutex;
 std::unique_ptr<TrayIcon> trayIcon;
 }
 
-HRESULT __stdcall MonoAudio_CreateTrayIcon(const wchar_t* tooltip,
-                                           MonoAudioTrayCommandCallback callback,
+HRESULT __stdcall Auralis_CreateTrayIcon(const wchar_t* tooltip,
+                                           AuralisTrayCommandCallback callback,
                                            void* context) noexcept {
     std::scoped_lock lock(trayMutex);
     if (trayIcon) return HRESULT_FROM_WIN32(ERROR_ALREADY_INITIALIZED);
@@ -230,14 +230,14 @@ HRESULT __stdcall MonoAudio_CreateTrayIcon(const wchar_t* tooltip,
     return S_OK;
 }
 
-HRESULT __stdcall MonoAudio_UpdateTrayIcon(const wchar_t* tooltip, std::uint32_t active,
+HRESULT __stdcall Auralis_UpdateTrayIcon(const wchar_t* tooltip, std::uint32_t active,
                                            std::uint32_t enabled) noexcept {
     std::scoped_lock lock(trayMutex);
     if (!trayIcon) return CO_E_NOTINITIALIZED;
     return trayIcon->Update(tooltip, active != 0, enabled != 0);
 }
 
-void __stdcall MonoAudio_DestroyTrayIcon() noexcept {
+void __stdcall Auralis_DestroyTrayIcon() noexcept {
     std::scoped_lock lock(trayMutex);
     trayIcon.reset();
 }

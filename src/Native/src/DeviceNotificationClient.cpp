@@ -2,7 +2,7 @@
 
 namespace monoaudio::native {
 
-DeviceNotificationClient::DeviceNotificationClient(MonoAudioDeviceChangedCallback callback,
+DeviceNotificationClient::DeviceNotificationClient(AuralisDeviceChangedCallback callback,
                                                    void* context) noexcept
     : callback_(callback), context_(context) {}
 
@@ -25,28 +25,28 @@ HRESULT DeviceNotificationClient::QueryInterface(REFIID iid, void** object) noex
     return E_NOINTERFACE;
 }
 
-void DeviceNotificationClient::Notify(MonoAudioDeviceEvent eventType,
+void DeviceNotificationClient::Notify(AuralisDeviceEvent eventType,
                                       LPCWSTR deviceId) const noexcept {
     if (callback_ != nullptr) callback_(eventType, deviceId, context_);
 }
 
 HRESULT DeviceNotificationClient::OnDefaultDeviceChanged(EDataFlow flow, ERole,
                                                          LPCWSTR deviceId) noexcept {
-    if (flow == eRender) Notify(MonoAudioDevice_DefaultChanged, deviceId);
+    if (flow == eRender) Notify(AuralisDevice_DefaultChanged, deviceId);
     return S_OK;
 }
 HRESULT DeviceNotificationClient::OnDeviceAdded(LPCWSTR deviceId) noexcept {
-    Notify(MonoAudioDevice_Added, deviceId); return S_OK;
+    Notify(AuralisDevice_Added, deviceId); return S_OK;
 }
 HRESULT DeviceNotificationClient::OnDeviceRemoved(LPCWSTR deviceId) noexcept {
-    Notify(MonoAudioDevice_Removed, deviceId); return S_OK;
+    Notify(AuralisDevice_Removed, deviceId); return S_OK;
 }
 HRESULT DeviceNotificationClient::OnDeviceStateChanged(LPCWSTR deviceId, DWORD) noexcept {
-    Notify(MonoAudioDevice_StateChanged, deviceId); return S_OK;
+    Notify(AuralisDevice_StateChanged, deviceId); return S_OK;
 }
 HRESULT DeviceNotificationClient::OnPropertyValueChanged(LPCWSTR deviceId,
                                                          const PROPERTYKEY) noexcept {
-    Notify(MonoAudioDevice_PropertyChanged, deviceId); return S_OK;
+    Notify(AuralisDevice_PropertyChanged, deviceId); return S_OK;
 }
 
 } // namespace monoaudio::native
