@@ -12,5 +12,6 @@ installer/output/
 !tests/TestAssets/*.wav
 
 /build
+certificates/*.pfx
 scripts/generate-icon.py
 src/App/Assets/Auralis-master.png
